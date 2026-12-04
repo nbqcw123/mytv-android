@@ -42,7 +42,21 @@ jobs:
           fi
 
       - name: 生成apk
-        run: chmod +x ./gradlew && ./gradlew assembleRelease --no-daemon
+        run: chmod +x ./gradlew && ./gradlew assembleRelease --no-daemon 2>&1 | tee build.log
+        shell: bash
+        # 注意：pipefail 让 tee 之后的退出码仍反映 Gradle 结果
+
+      - name: 保存失败日志
+        if: failure()
+        run: |
+          set -e
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git checkout -B build-debug-log
+          cp build.log BUILD_LOG.txt
+          git add -f BUILD_LOG.txt
+          git commit -m "chore: upload failed build log" || echo "no changes"
+          git push -f origin build-debug-log
 
       - name: 获取版本号
         id: version
