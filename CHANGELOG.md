@@ -1,5 +1,23 @@
 # 更新日志
 
+## [1.5.0] - 2026-12-05
+
+### 新增
+- DASH 流播放支持
+- 节目回看（default / append / shift / flussonic / xtream 五种 catchup 模板），返回键回到直播
+- 自动刷新率匹配 AFR、按频道硬/软解策略、4K 绿屏规避、AC3/E-AC3 音频直通开关
+- RTSP 无包自动回退 RTP-over-TCP，可手动强制 TCP
+- 局域网 WebUI 新增诊断面板、本地 M3U 上传、配置备份/恢复
+
+### 优化
+- EPG 改为边下载边落盘 + 流式解析，按频道建立索引，避免大 XML 造成的 OOM 与 O(n²) 拷贝
+- EPG 支持 M3U 内嵌 x-tvg-url 作为备用源，tvg-id 优先匹配频道
+- 播放卡死时先 seek 到直播边沿，仍无进度则自动换线路
+
+### 修复
+- 移除 minSdk 21 上不可用的 java.time 调用（并开启核心库脱糖作为兜底）
+- 修复原先 EpgRepository 中 SimpleDateFormat/Locale 缺少 import 导致的编译失败
+
 ## [1.4.5] - 2026-06-15
 
 ### 修复

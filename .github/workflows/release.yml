@@ -5,6 +5,9 @@ on:
     tags:
       - "v*.*.*"
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -19,42 +22,55 @@ jobs:
           distribution: "zulu"
           java-version: "17"
 
-      - name: 解码生成 jks
-        run: echo $KEYSTORE_BASE64 | base64 -di > app/keystore.jks
+      - name: 准备签名密钥
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -di > app/keystore.jks
+            echo "KEYSTORE_PASSWORD=${{ secrets.KEYSTORE_PASSWORD }}" >> "$GITHUB_ENV"
+            echo "KEY_ALIAS=${{ secrets.KEY_ALIAS }}" >> "$GITHUB_ENV"
+            echo "KEY_PASSWORD=${{ secrets.KEY_PASSWORD }}" >> "$GITHUB_ENV"
+          else
+            echo "::warning::未配置 KEYSTORE_BASE64 等签名 Secrets，本次使用临时签名密钥；后续版本请沿用同一密钥以避免更新签名冲突。"
+            keytool -genkeypair -keystore app/keystore.jks -storepass mytv-release -keypass mytv-release \
+              -alias mytv -keyalg RSA -keysize 2048 -validity 36500 \
+              -dname "CN=MyTV Release, OU=MyTV, O=MyTV, L=, ST=, C=CN" >/dev/null 2>&1
+            echo "KEYSTORE_PASSWORD=mytv-release" >> "$GITHUB_ENV"
+            echo "KEY_ALIAS=mytv" >> "$GITHUB_ENV"
+            echo "KEY_PASSWORD=mytv-release" >> "$GITHUB_ENV"
+          fi
 
       - name: 生成apk
-        run: chmod +x ./gradlew && ./gradlew assembleRelease
-
-        env:
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD}}
+        run: chmod +x ./gradlew && ./gradlew assembleRelease --no-daemon
 
       - name: 获取版本号
         id: version
-        run: echo "version=${GITHUB_REF#refs/tags/v}" >>$GITHUB_OUTPUT
+        run: echo "version=${GITHUB_REF#refs/tags/v}" >> "$GITHUB_OUTPUT"
 
       - name: 重命名应用
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
+          shopt -s nullglob
           for file in app/build/outputs/apk/release/app-*.apk; do
-            if [[ $file =~ app-(.?*)release.apk ]]; then
-              new_file_name="app/build/outputs/apk/release/mytv-android-${BASH_REMATCH[1]}${{ steps.version.outputs.version }}.apk"
-              mv "$file" "$new_file_name"
-            fi
+            name=$(basename "$file")
+            abi=${name#app-}
+            abi=${abi%-release.apk}
+            mv "$file" "app/build/outputs/apk/release/mytv-android-${abi}-${VERSION}.apk"
           done
+          ls -lh app/build/outputs/apk/release/*.apk
 
-      - name: Prepare artifacts
+      - name: 准备 artifacts
         run: |
-          mkdir artifacts
+          mkdir -p artifacts
           cp app/build/outputs/apk/release/*.apk artifacts/
 
       - name: Upload Release
         uses: ncipollo/release-action@v1
         with:
           name: v${{ steps.version.outputs.version }}
-          token: ${{ secrets.GIT_TOKEN }}
+          token: ${{ secrets.GITHUB_TOKEN }}
           omitBodyDuringUpdate: true
           omitNameDuringUpdate: true
           omitPrereleaseDuringUpdate: true

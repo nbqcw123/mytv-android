@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import android.view.SurfaceView
 import androidx.annotation.OptIn
+import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.Format
 import androidx.media3.common.MediaItem
@@ -15,9 +16,12 @@ import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.DecoderReuseEvaluation
 import androidx.media3.exoplayer.DefaultRenderersFactory
+import androidx.media3.exoplayer.DefaultRenderersFactory.EXTENSION_RENDERER_MODE_OFF
 import androidx.media3.exoplayer.DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON
+import androidx.media3.exoplayer.DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.analytics.AnalyticsListener
+import androidx.media3.exoplayer.dash.DashMediaSource
 import androidx.media3.exoplayer.hls.HlsMediaSource
 import androidx.media3.exoplayer.rtsp.RtspMediaSource
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
@@ -34,41 +38,76 @@ class LeanbackMedia3VideoPlayer(
     private val context: Context,
     private val coroutineScope: CoroutineScope,
 ) : LeanbackVideoPlayer(coroutineScope) {
-    private val videoPlayer = ExoPlayer.Builder(
-        context,
-        DefaultRenderersFactory(context).setExtensionRendererMode(EXTENSION_RENDERER_MODE_ON)
-    ).build().apply {
-        playWhenReady = true
+
+    private val renderersFactory = DefaultRenderersFactory(context).apply {
+        setExtensionRendererMode(
+            when (SP.videoPlayerDecoderMode) {
+                SP.VideoPlayerDecoderMode.HARDWARE -> EXTENSION_RENDERER_MODE_OFF
+                SP.VideoPlayerDecoderMode.SOFTWARE -> EXTENSION_RENDERER_MODE_PREFER
+                SP.VideoPlayerDecoderMode.AUTO -> EXTENSION_RENDERER_MODE_ON
+            }
+        )
     }
 
+    private val videoPlayer = ExoPlayer.Builder(context, renderersFactory)
+        .apply {
+            // 关闭 offload 可避免 AC3/E-AC3 在部分 HDMI 设备上无法进入直通路径
+            if (SP.videoPlayerAudioPassthrough) {
+                setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setUsage(C.USAGE_MEDIA)
+                        .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
+                        .build(),
+                    false,
+                )
+            }
+        }
+        .build()
+        .apply {
+            playWhenReady = true
+        }
+
+    private val dataSourceFactory = DefaultDataSource.Factory(
+        context,
+        DefaultHttpDataSource.Factory().apply {
+            setUserAgent(SP.videoPlayerUserAgent)
+            setConnectTimeoutMs(SP.videoPlayerLoadTimeout.toInt())
+            setReadTimeoutMs(SP.videoPlayerLoadTimeout.toInt())
+            setKeepPostFor302Redirects(true)
+            setAllowCrossProtocolRedirects(true)
+        },
+    )
+
     private val contentTypeAttempts = mutableMapOf<Int, Boolean>()
+    private var lastContentType: Int = C.CONTENT_TYPE_OTHER
+    private var rtspRetriedWithTcp = false
     private var updatePositionJob: Job? = null
+    private var stallCheckJob: Job? = null
+    private var lastPositionMs = -1L
+    private var lastVideoSize = VideoSize.UNKNOWN
+    private var lastWasUhd = false
+
+    private val frameRateMatcher = AutoFrameRateMatcher(context)
 
     @OptIn(UnstableApi::class)
     private fun prepare(uri: Uri, contentType: Int? = null) {
-        val dataSourceFactory =
-            DefaultDataSource.Factory(context, DefaultHttpDataSource.Factory().apply {
-                setUserAgent(SP.videoPlayerUserAgent)
-                setConnectTimeoutMs(SP.videoPlayerLoadTimeout.toInt())
-                setReadTimeoutMs(SP.videoPlayerLoadTimeout.toInt())
-                setKeepPostFor302Redirects(true)
-                setAllowCrossProtocolRedirects(true)
-            })
-
         val mediaItem = MediaItem.fromUri(uri)
 
-        val mediaSource = when (val type = contentType ?: Util.inferContentType(uri)) {
-            C.CONTENT_TYPE_HLS -> {
-                HlsMediaSource.Factory(dataSourceFactory).createMediaSource(mediaItem)
-            }
+        val type = contentType ?: Util.inferContentType(uri)
+        val mediaSource = when (type) {
+            C.CONTENT_TYPE_HLS -> HlsMediaSource.Factory(dataSourceFactory)
+                .createMediaSource(mediaItem)
 
-            C.CONTENT_TYPE_RTSP -> {
-                RtspMediaSource.Factory().createMediaSource(mediaItem)
-            }
+            C.CONTENT_TYPE_DASH -> DashMediaSource.Factory(dataSourceFactory)
+                .createMediaSource(mediaItem)
 
-            C.CONTENT_TYPE_OTHER -> {
-                ProgressiveMediaSource.Factory(dataSourceFactory).createMediaSource(mediaItem)
-            }
+            C.CONTENT_TYPE_RTSP -> RtspMediaSource.Factory()
+                .setTimeoutMs(SP.videoPlayerRtspTcpTimeout)
+                .setForceUseRtpTcp(SP.videoPlayerRtspForceTcp || rtspRetriedWithTcp)
+                .createMediaSource(mediaItem)
+
+            C.CONTENT_TYPE_OTHER -> ProgressiveMediaSource.Factory(dataSourceFactory)
+                .createMediaSource(mediaItem)
 
             else -> {
                 triggerError(
@@ -81,42 +120,135 @@ class LeanbackMedia3VideoPlayer(
         }
 
         if (mediaSource != null) {
-            contentTypeAttempts[contentType ?: Util.inferContentType(uri)] = true
+            contentTypeAttempts[type] = true
+            lastContentType = type
+            PlayerDiagnostics.update {
+                copy(
+                    url = uri.toString(),
+                    contentType = when (type) {
+                        C.CONTENT_TYPE_HLS -> "HLS"
+                        C.CONTENT_TYPE_DASH -> "DASH"
+                        C.CONTENT_TYPE_RTSP -> "RTSP"
+                        C.CONTENT_TYPE_OTHER -> "Progressive"
+                        else -> "Unsupported($type)"
+                    },
+                    decoderMode = SP.videoPlayerDecoderMode.name,
+                    audioPassthrough = SP.videoPlayerAudioPassthrough,
+                    autoFrameRate = SP.videoPlayerAutoFrameRate,
+                    rtspForceTcp = SP.videoPlayerRtspForceTcp,
+                    updatedAt = System.currentTimeMillis(),
+                )
+            }
             videoPlayer.setMediaSource(mediaSource)
             videoPlayer.prepare()
             triggerPrepared()
         }
+
+        resetStallDetector()
         updatePositionJob?.cancel()
         updatePositionJob = null
+    }
+
+    /** 首帧后长时间无进度：先 seek 回直播边沿，仍无进度则交给上层换线路 */
+    private fun resetStallDetector() {
+        stallCheckJob?.cancel()
+        stallCheckJob = null
+        lastPositionMs = -1L
+    }
+
+    private fun startStallDetector() {
+        stallCheckJob?.cancel()
+        val threshold = (SP.videoPlayerLoadTimeout * 1.5f).toLong().coerceAtLeast(5000L)
+        stallCheckJob = coroutineScope.launch {
+            var unchangedMs = 0L
+            var seekAttempted = false
+            while (true) {
+                delay(1000L)
+                if (videoPlayer.playbackState != Player.STATE_READY || !videoPlayer.isPlaying) {
+                    unchangedMs = 0L
+                    continue
+                }
+                val position = videoPlayer.currentPosition
+                if (position == lastPositionMs) {
+                    unchangedMs += 1000L
+                } else {
+                    unchangedMs = 0L
+                    seekAttempted = false
+                    lastPositionMs = position
+                }
+
+                if (unchangedMs >= threshold) {
+                    if (!seekAttempted && videoPlayer.isCurrentMediaItemLive) {
+                        seekAttempted = true
+                        videoPlayer.seekToDefaultPosition()
+                        unchangedMs = 0L
+                        log.w("直播流无进度，已 seek 到直播边沿")
+                    } else {
+                        log.w("直播流持续无进度，触发换源")
+                        triggerError(PlaybackException.LOAD_TIMEOUT)
+                        break
+                    }
+                }
+            }
+        }
     }
 
     private val playerListener = object : Player.Listener {
         override fun onVideoSizeChanged(videoSize: VideoSize) {
             triggerResolution(videoSize.width, videoSize.height)
+
+            // 老 SoC 从 1080p 切到 4K 时可能绿屏：重建 renderer 一次
+            val isUhd = videoSize.width >= 3840
+            if (isUhd && !lastWasUhd && SP.videoPlayerDecoderMode != SP.VideoPlayerDecoderMode.SOFTWARE) {
+                lastWasUhd = true
+                videoPlayer.currentMediaItem?.localConfiguration?.uri?.let {
+                    log.i("切换到 4K，重建解码器")
+                    prepare(it)
+                }
+            } else {
+                lastWasUhd = isUhd
+            }
+
+            if (SP.videoPlayerAutoFrameRate && videoSize != lastVideoSize) {
+                lastVideoSize = videoSize
+                // Media3 1.3.1 的 VideoSize 没有 frameRate，帧率来自 Format
+                frameRateMatcher.match(metadata.videoFrameRate)
+            }
         }
 
         override fun onPlayerError(ex: Media3PlaybackException) {
-            // 如果是直播加载位置错误，尝试重新播放
+            // RTSP 在 UDP 无包时可强制切 RTP-over-TCP 重试一次
+            if (lastContentType == C.CONTENT_TYPE_RTSP
+                && !SP.videoPlayerRtspForceTcp
+                && !rtspRetriedWithTcp
+            ) {
+                rtspRetriedWithTcp = true
+                log.w("RTSP UDP 播放失败，改用 RTP-over-TCP 重试")
+                videoPlayer.currentMediaItem?.localConfiguration?.uri?.let { prepare(it) }
+                return
+            }
+
+            // 直播加载位置错误，回到直播边沿
             if (ex.errorCode == Media3PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW) {
                 videoPlayer.seekToDefaultPosition()
                 videoPlayer.prepare()
+                resetStallDetector()
             }
-            // 当解析容器不支持时，尝试使用其他解析容器
+            // 容器类型判断错误时，按顺序尝试其他解析方式
             else if (ex.errorCode == Media3PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED) {
                 val uri = videoPlayer.currentMediaItem?.localConfiguration?.uri
                 if (uri != null) {
-                    if (contentTypeAttempts[C.CONTENT_TYPE_HLS] != true) {
-                        prepare(uri, C.CONTENT_TYPE_HLS)
-                    } else if (contentTypeAttempts[C.CONTENT_TYPE_OTHER] != true) {
-                        prepare(uri, C.CONTENT_TYPE_OTHER)
-                    } else {
-                        triggerError(PlaybackException.UNSUPPORTED_TYPE)
-                    }
+                    val fallback = listOf(
+                        C.CONTENT_TYPE_HLS,
+                        C.CONTENT_TYPE_DASH,
+                        C.CONTENT_TYPE_OTHER,
+                    ).firstOrNull { contentTypeAttempts[it] != true }
+
+                    if (fallback != null) prepare(uri, fallback)
+                    else triggerError(PlaybackException.UNSUPPORTED_TYPE)
                 }
             } else {
-                triggerError(
-                    PlaybackException(ex.errorCodeName, ex.errorCode)
-                )
+                triggerError(PlaybackException(ex.errorCodeName, ex.errorCode))
             }
         }
 
@@ -126,6 +258,7 @@ class LeanbackMedia3VideoPlayer(
                 triggerBuffering(true)
             } else if (playbackState == Player.STATE_READY) {
                 triggerReady()
+                startStallDetector()
 
                 updatePositionJob?.cancel()
                 updatePositionJob = coroutineScope.launch {
@@ -135,11 +268,11 @@ class LeanbackMedia3VideoPlayer(
                         delay(1000)
                     }
                 }
+            } else {
+                resetStallDetector()
             }
 
-            if (playbackState != Player.STATE_BUFFERING) {
-                triggerBuffering(false)
-            }
+            if (playbackState != Player.STATE_BUFFERING) triggerBuffering(false)
         }
     }
 
@@ -154,10 +287,18 @@ class LeanbackMedia3VideoPlayer(
                 videoWidth = format.width,
                 videoHeight = format.height,
                 videoColor = format.colorInfo?.toLogString() ?: "",
-                // TODO 帧率、比特率目前是从tag中获取，有的返回空，后续需要实时计算
                 videoFrameRate = format.frameRate,
                 videoBitrate = format.bitrate,
             )
+            PlayerDiagnostics.update {
+                copy(
+                    videoMimeType = metadata.videoMimeType,
+                    videoWidth = metadata.videoWidth,
+                    videoHeight = metadata.videoHeight,
+                    videoFrameRate = metadata.videoFrameRate,
+                    updatedAt = System.currentTimeMillis(),
+                )
+            }
             triggerMetadata(metadata)
         }
 
@@ -168,6 +309,7 @@ class LeanbackMedia3VideoPlayer(
             initializationDurationMs: Long,
         ) {
             metadata = metadata.copy(videoDecoder = decoderName)
+            PlayerDiagnostics.update { copy(videoDecoder = decoderName) }
             triggerMetadata(metadata)
         }
 
@@ -181,6 +323,7 @@ class LeanbackMedia3VideoPlayer(
                 audioChannels = format.channelCount,
                 audioSampleRate = format.sampleRate,
             )
+            PlayerDiagnostics.update { copy(audioMimeType = metadata.audioMimeType) }
             triggerMetadata(metadata)
         }
 
@@ -191,6 +334,7 @@ class LeanbackMedia3VideoPlayer(
             initializationDurationMs: Long,
         ) {
             metadata = metadata.copy(audioDecoder = decoderName)
+            PlayerDiagnostics.update { copy(audioDecoder = decoderName) }
             triggerMetadata(metadata)
         }
     }
@@ -205,6 +349,9 @@ class LeanbackMedia3VideoPlayer(
     }
 
     override fun release() {
+        stallCheckJob?.cancel()
+        updatePositionJob?.cancel()
+        frameRateMatcher.restore()
         videoPlayer.removeListener(playerListener)
         videoPlayer.removeAnalyticsListener(metadataListener)
         videoPlayer.removeAnalyticsListener(eventLogger)
@@ -215,16 +362,14 @@ class LeanbackMedia3VideoPlayer(
     @UnstableApi
     override fun prepare(url: String) {
         contentTypeAttempts.clear()
+        rtspRetriedWithTcp = false
+        lastVideoSize = VideoSize.UNKNOWN
         prepare(Uri.parse(url))
     }
 
-    override fun play() {
-        videoPlayer.play()
-    }
+    override fun play() = videoPlayer.play()
 
-    override fun pause() {
-        videoPlayer.pause()
-    }
+    override fun pause() = videoPlayer.pause()
 
     override fun setVideoSurfaceView(surfaceView: SurfaceView) {
         videoPlayer.setVideoSurfaceView(surfaceView)

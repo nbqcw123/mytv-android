@@ -249,4 +249,44 @@ class LeanbackSettingsViewModel : ViewModel() {
             _videoPlayerAspectRatio = value
             SP.videoPlayerAspectRatio = value
         }
+
+    private var _videoPlayerDecoderMode by mutableStateOf(SP.videoPlayerDecoderMode)
+    var videoPlayerDecoderMode: SP.VideoPlayerDecoderMode
+        get() = _videoPlayerDecoderMode
+        set(value) {
+            _videoPlayerDecoderMode = value
+            SP.videoPlayerDecoderMode = value
+        }
+
+    private var _videoPlayerAudioPassthrough by mutableStateOf(SP.videoPlayerAudioPassthrough)
+    var videoPlayerAudioPassthrough: Boolean
+        get() = _videoPlayerAudioPassthrough
+        set(value) {
+            _videoPlayerAudioPassthrough = value
+            SP.videoPlayerAudioPassthrough = value
+        }
+
+    private var _videoPlayerAutoFrameRate by mutableStateOf(SP.videoPlayerAutoFrameRate)
+    var videoPlayerAutoFrameRate: Boolean
+        get() = _videoPlayerAutoFrameRate
+        set(value) {
+            _videoPlayerAutoFrameRate = value
+            SP.videoPlayerAutoFrameRate = value
+        }
+
+    private var _videoPlayerRtspForceTcp by mutableStateOf(SP.videoPlayerRtspForceTcp)
+    var videoPlayerRtspForceTcp: Boolean
+        get() = _videoPlayerRtspForceTcp
+        set(value) {
+            _videoPlayerRtspForceTcp = value
+            SP.videoPlayerRtspForceTcp = value
+        }
+
+    private var _epgCatchupEnable by mutableStateOf(SP.epgCatchupEnable)
+    var epgCatchupEnable: Boolean
+        get() = _epgCatchupEnable
+        set(value) {
+            _epgCatchupEnable = value
+            SP.epgCatchupEnable = value
+        }
 }

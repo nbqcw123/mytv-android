@@ -217,7 +217,15 @@ private fun LeanbackClassicPanelScreenContent(
 
         LeanbackVisible({ epgListVisible }) {
             LeanbackClassicPanelEpgList(
-                epgProvider = { epgListProvider().firstOrNull { it.channel == focusedIptv.channelName } },
+                iptvProvider = { focusedIptv },
+                epgProvider = {
+                    epgListProvider().firstOrNull {
+                        it.id.equals(focusedIptv.tvgId, ignoreCase = true) && it.id.isNotBlank()
+                    } ?: epgListProvider().firstOrNull {
+                        it.channel.equals(focusedIptv.channelName, ignoreCase = true)
+                            || it.channel.equals(focusedIptv.name, ignoreCase = true)
+                    }
+                },
                 exitFocusRequesterProvider = { focusedIptvFocusRequester },
                 onUserAction = onUserAction,
             )

@@ -12,7 +12,13 @@ data class EpgList(
          * 当前节目/下一个节目
          */
         fun EpgList.currentProgrammes(iptv: Iptv): EpgProgrammeCurrent? {
-            return firstOrNull { it.channel == iptv.channelName }?.currentProgrammes()
+            val byId = iptv.tvgId.takeIf { it.isNotBlank() }
+                ?.let { id -> firstOrNull { it.id.equals(id, ignoreCase = true) } }
+            val byName = firstOrNull {
+                it.channel.equals(iptv.channelName, ignoreCase = true)
+                    || it.channel.equals(iptv.name, ignoreCase = true)
+            }
+            return (byId ?: byName)?.currentProgrammes()
         }
     }
 }

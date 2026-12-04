@@ -70,6 +70,19 @@ fun LeanbackSettingsCategoryEpg(
 
         item {
             LeanbackSettingsCategoryListItem(
+                headlineContent = "节目回看",
+                supportingContent = "在节目单中选择已播节目，按 OK 进入回看；返回键回到直播",
+                trailingContent = {
+                    Switch(checked = settingsViewModel.epgCatchupEnable, onCheckedChange = null)
+                },
+                onSelected = {
+                    settingsViewModel.epgCatchupEnable = !settingsViewModel.epgCatchupEnable
+                },
+            )
+        }
+
+        item {
+            LeanbackSettingsCategoryListItem(
                 headlineContent = "节目单刷新时间阈值",
                 supportingContent = "短按增加1小时，长按设为0小时；时间不到${settingsViewModel.epgRefreshTimeThreshold}:00节目单将不会刷新",
                 trailingContent = "${settingsViewModel.epgRefreshTimeThreshold}小时",

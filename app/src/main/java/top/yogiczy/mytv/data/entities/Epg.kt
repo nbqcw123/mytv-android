@@ -14,6 +14,11 @@ data class Epg(
     val channel: String = "",
 
     /**
+     * XMLTV 频道 id，用于和 M3U 的 tvg-id 精确匹配
+     */
+    val id: String = "",
+
+    /**
      * 节目列表
      */
     val programmes: EpgProgrammeList = EpgProgrammeList(),

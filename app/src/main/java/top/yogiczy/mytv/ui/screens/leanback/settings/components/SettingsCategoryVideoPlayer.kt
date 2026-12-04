@@ -63,6 +63,60 @@ fun LeanbackSettingsCategoryVideoPlayer(
 
         item {
             LeanbackSettingsCategoryListItem(
+                headlineContent = "解码方式",
+                supportingContent = "自动优先硬解；软解用于老盒子硬解异常",
+                trailingContent = when (settingsViewModel.videoPlayerDecoderMode) {
+                    SP.VideoPlayerDecoderMode.AUTO -> "自动"
+                    SP.VideoPlayerDecoderMode.HARDWARE -> "强制硬解"
+                    SP.VideoPlayerDecoderMode.SOFTWARE -> "强制软解"
+                },
+                onSelected = {
+                    settingsViewModel.videoPlayerDecoderMode =
+                        SP.VideoPlayerDecoderMode.entries.let {
+                            it[(it.indexOf(settingsViewModel.videoPlayerDecoderMode) + 1) % it.size]
+                        }
+                },
+            )
+        }
+
+        item {
+            LeanbackSettingsCategoryListItem(
+                headlineContent = "自动刷新率匹配",
+                supportingContent = "需重启应用生效，换台时可能短暂黑屏",
+                trailingContent = if (settingsViewModel.videoPlayerAutoFrameRate) "开启" else "关闭",
+                onSelected = {
+                    settingsViewModel.videoPlayerAutoFrameRate =
+                        !settingsViewModel.videoPlayerAutoFrameRate
+                },
+            )
+        }
+
+        item {
+            LeanbackSettingsCategoryListItem(
+                headlineContent = "AC3/E-AC3 音频直通",
+                supportingContent = "关闭系统 offload，交给 HDMI/功放解码；需重启应用生效",
+                trailingContent = if (settingsViewModel.videoPlayerAudioPassthrough) "开启" else "关闭",
+                onSelected = {
+                    settingsViewModel.videoPlayerAudioPassthrough =
+                        !settingsViewModel.videoPlayerAudioPassthrough
+                },
+            )
+        }
+
+        item {
+            LeanbackSettingsCategoryListItem(
+                headlineContent = "RTSP 强制 TCP",
+                supportingContent = "NAT 下 UDP 无包时可选；默认会自动回退",
+                trailingContent = if (settingsViewModel.videoPlayerRtspForceTcp) "开启" else "关闭",
+                onSelected = {
+                    settingsViewModel.videoPlayerRtspForceTcp =
+                        !settingsViewModel.videoPlayerRtspForceTcp
+                },
+            )
+        }
+
+        item {
+            LeanbackSettingsCategoryListItem(
                 headlineContent = "播放器自定义UA",
                 supportingContent = settingsViewModel.videoPlayerUserAgent,
                 remoteConfig = true,

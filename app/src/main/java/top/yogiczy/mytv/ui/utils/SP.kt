@@ -83,6 +83,7 @@ object SP {
     private const val K_EPG_XML_URL = "EPG_XML_URL"
     private const val K_EPG_REFRESH_TIME_THRESHOLD = "EPG_REFRESH_TIME_THRESHOLD"
     private const val K_EPG_XML_URL_HISTORY_LIST = "EPG_XML_URL_HISTORY_LIST"
+    private const val K_EPG_CATCHUP_ENABLE = "EPG_CATCHUP_ENABLE"
     private const val K_UI_SHOW_EPG_PROGRAMME_PROGRESS = "UI_SHOW_EPG_PROGRAMME_PROGRESS"
     private const val K_UI_USE_CLASSIC_PANEL_SCREEN = "UI_USE_CLASSIC_PANEL_SCREEN"
     private const val K_UI_DENSITY_SCALE_RATIO = "UI_DENSITY_SCALE_RATIO"
@@ -93,6 +94,11 @@ object SP {
     private const val K_VIDEO_PLAYER_USER_AGENT = "VIDEO_PLAYER_USER_AGENT"
     private const val K_VIDEO_PLAYER_LOAD_TIMEOUT = "VIDEO_PLAYER_LOAD_TIMEOUT"
     private const val K_VIDEO_PLAYER_ASPECT_RATIO = "VIDEO_PLAYER_ASPECT_RATIO"
+    private const val K_VIDEO_PLAYER_DECODER_MODE = "VIDEO_PLAYER_DECODER_MODE"
+    private const val K_VIDEO_PLAYER_AUDIO_PASSTHROUGH = "VIDEO_PLAYER_AUDIO_PASSTHROUGH"
+    private const val K_VIDEO_PLAYER_AUTO_FRAME_RATE = "VIDEO_PLAYER_AUTO_FRAME_RATE"
+    private const val K_VIDEO_PLAYER_RTSP_FORCE_TCP = "VIDEO_PLAYER_RTSP_FORCE_TCP"
+    private const val K_VIDEO_PLAYER_RTSP_TCP_TIMEOUT = "VIDEO_PLAYER_RTSP_TCP_TIMEOUT"
 
     // ---- Properties ----
     var appBootLaunch: Boolean by boolPref(K_APP_BOOT_LAUNCH, false)
@@ -115,6 +121,7 @@ object SP {
     var epgXmlUrl: String by stringPref(K_EPG_XML_URL, Constants.EPG_XML_URL)
     var epgRefreshTimeThreshold: Int by intPref(K_EPG_REFRESH_TIME_THRESHOLD, Constants.EPG_REFRESH_TIME_THRESHOLD)
     var epgXmlUrlHistoryList: Set<String> by stringSetPref(K_EPG_XML_URL_HISTORY_LIST, emptySet())
+    var epgCatchupEnable: Boolean by boolPref(K_EPG_CATCHUP_ENABLE, true)
     var uiShowEpgProgrammeProgress: Boolean by boolPref(K_UI_SHOW_EPG_PROGRAMME_PROGRESS, true)
     var uiUseClassicPanelScreen: Boolean by boolPref(K_UI_USE_CLASSIC_PANEL_SCREEN, false)
     var uiDensityScaleRatio: Float by floatPref(K_UI_DENSITY_SCALE_RATIO, 1f)
@@ -125,6 +132,11 @@ object SP {
     var videoPlayerUserAgent: String by stringPref(K_VIDEO_PLAYER_USER_AGENT, Constants.VIDEO_PLAYER_USER_AGENT)
     var videoPlayerLoadTimeout: Long by longPref(K_VIDEO_PLAYER_LOAD_TIMEOUT, Constants.VIDEO_PLAYER_LOAD_TIMEOUT)
     var videoPlayerAspectRatio: VideoPlayerAspectRatio by intEnumPref(K_VIDEO_PLAYER_ASPECT_RATIO, VideoPlayerAspectRatio.ORIGINAL)
+    var videoPlayerDecoderMode: VideoPlayerDecoderMode by intEnumPref(K_VIDEO_PLAYER_DECODER_MODE, VideoPlayerDecoderMode.AUTO)
+    var videoPlayerAudioPassthrough: Boolean by boolPref(K_VIDEO_PLAYER_AUDIO_PASSTHROUGH, false)
+    var videoPlayerAutoFrameRate: Boolean by boolPref(K_VIDEO_PLAYER_AUTO_FRAME_RATE, false)
+    var videoPlayerRtspForceTcp: Boolean by boolPref(K_VIDEO_PLAYER_RTSP_FORCE_TCP, false)
+    var videoPlayerRtspTcpTimeout: Long by longPref(K_VIDEO_PLAYER_RTSP_TCP_TIMEOUT, 4000L)
 
     // ---- Enum helpers ----
     private inline fun <reified T : Enum<T>> intEnumPref(key: String, default: T) = object {
@@ -150,5 +162,9 @@ object SP {
 
     enum class VideoPlayerAspectRatio(override val value: Int) : EnumWithValue {
         ORIGINAL(0), SIXTEEN_NINE(1), FOUR_THREE(2), AUTO(3);
+    }
+
+    enum class VideoPlayerDecoderMode(override val value: Int) : EnumWithValue {
+        AUTO(0), HARDWARE(1), SOFTWARE(2);
     }
 }

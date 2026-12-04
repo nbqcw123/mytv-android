@@ -8,81 +8,106 @@ import kotlinx.serialization.json.Json
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.xmlpull.v1.XmlPullParser
+import top.yogiczy.mytv.AppGlobal
 import top.yogiczy.mytv.data.entities.Epg
 import top.yogiczy.mytv.data.entities.EpgList
 import top.yogiczy.mytv.data.entities.EpgProgramme
 import top.yogiczy.mytv.data.entities.EpgProgrammeList
 import top.yogiczy.mytv.data.repositories.FileCacheRepository
-import top.yogiczy.mytv.data.repositories.epg.fetcher.EpgFetcher
 import top.yogiczy.mytv.utils.Logger
-import java.io.StringReader
+import java.io.File
+import java.io.InputStream
+import java.text.SimpleDateFormat
 import java.util.Calendar
+import java.util.Locale
+import java.util.TimeZone
+import java.util.concurrent.TimeUnit
+import java.util.zip.GZIPInputStream
 
 /**
- * 节目单获取
+ * 节目单获取。
+ *
+ * - XML 边下载边落盘，解析时用 InputStream 流式读取，不把几十 MB XML 整个塞进内存；
+ * - 解析结果按 channel id 建索引，单个节目追加到 MutableList，避免旧实现每条节目 copy 整个列表的 O(n²)；
+ * - 支持多个 EPG 地址按序降级（M3U 里 x-tvg-url 可作为备用源）。
  */
 class EpgRepository : FileCacheRepository("epg.json") {
     private val log = Logger.create(javaClass.simpleName)
-    private val epgXmlRepository = EpgXmlRepository()
 
     companion object {
-        private val EPG_TIME_FORMAT = java.time.format.DateTimeFormatter.ofPattern("yyyyMMddHHmmss Z")
+        private const val MAX_PROGRAMMES_PER_CHANNEL = 2000
+        private val TIME_FORMAT_LOCK = Any()
+        private val timeFormat = SimpleDateFormat("yyyyMMddHHmmss Z", Locale.US).apply {
+            timeZone = TimeZone.getTimeZone("UTC")
+            isLenient = false
+        }
+
+        /** XMLTV 时间形如 20260615120000 +0800，SimpleDateFormat 可直接解析，无需 java.time（API 26） */
+        private fun parseTime(value: String?): Long {
+            if (value == null || value.length < 14) return 0L
+            return synchronized(TIME_FORMAT_LOCK) {
+                try {
+                    timeFormat.parse(value)?.time ?: 0L
+                } catch (_: Exception) {
+                    0L
+                }
+            }
+        }
     }
 
     /**
-     * 解析节目单xml
+     * 流式解析节目单 XML，返回按 channel id 索引的结果。
      */
     private suspend fun parseFromXml(
-        xmlString: String,
-        filteredChannels: List<String> = emptyList(),
-    ) = withContext(Dispatchers.Default) {
+        input: InputStream,
+        filteredChannels: Set<String>,
+    ) = withContext(Dispatchers.IO) {
         val parser: XmlPullParser = Xml.newPullParser()
         parser.setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, false)
-        parser.setInput(StringReader(xmlString))
+        parser.setInput(input, null)
 
-        val epgMap = mutableMapOf<String, Epg>()
+        // 第一遍只需要频道白名单， programme 在读到时才判断，因此单遍即可完成
+        val acceptedIds = HashSet<String>()
+        val channelNames = HashMap<String, String>()
+        val programmesByChannel = HashMap<String, MutableList<EpgProgramme>>()
 
         var eventType = parser.eventType
         while (eventType != XmlPullParser.END_DOCUMENT) {
-            when (eventType) {
-                XmlPullParser.START_TAG -> {
-                    if (parser.name == "channel") {
-                        val channelId = parser.getAttributeValue(null, "id")
-                        parser.nextTag()
-                        val channelName = parser.nextText()
+            if (eventType == XmlPullParser.START_TAG) {
+                when (parser.name) {
+                    "channel" -> {
+                        val id = parser.getAttributeValue(null, "id")
+                        val name = runCatching {
+                            parser.nextTag()
+                            parser.nextText().trim()
+                        }.getOrDefault("")
 
-                        if (filteredChannels.isEmpty() || filteredChannels.contains(channelName)) {
-                            epgMap[channelId] = Epg(channelName, EpgProgrammeList())
+                        if (id != null
+                            && (filteredChannels.isEmpty()
+                                || filteredChannels.contains(id)
+                                || filteredChannels.contains(name))
+                        ) {
+                            acceptedIds.add(id)
+                            channelNames[id] = name
                         }
-                    } else if (parser.name == "programme") {
+                    }
+
+                    "programme" -> {
                         val channelId = parser.getAttributeValue(null, "channel")
-                        val startTime = parser.getAttributeValue(null, "start")
-                        val stopTime = parser.getAttributeValue(null, "stop")
-                        parser.nextTag()
-                        val title = parser.nextText()
+                        if (channelId != null && acceptedIds.contains(channelId)) {
+                            val startAt = parseTime(parser.getAttributeValue(null, "start"))
+                            val endAt = parseTime(parser.getAttributeValue(null, "stop"))
+                            val title = runCatching {
+                                parser.nextTag()
+                                parser.nextText().trim()
+                            }.getOrDefault("")
 
-                        fun parseTime(time: String): Long {
-                            if (time.length < 14) return 0
-                            return try {
-                                java.time.ZonedDateTime.parse(time, EPG_TIME_FORMAT)
-                                    .toInstant().toEpochMilli()
-                            } catch (_: Exception) {
-                                0
+                            if (startAt > 0L && endAt > startAt) {
+                                val list = programmesByChannel.getOrPut(channelId) { ArrayList() }
+                                if (list.size < MAX_PROGRAMMES_PER_CHANNEL) {
+                                    list.add(EpgProgramme(startAt, endAt, title))
+                                }
                             }
-                        }
-
-                        if (epgMap.containsKey(channelId)) {
-                            epgMap[channelId] = epgMap[channelId]!!.copy(
-                                programmes = EpgProgrammeList(
-                                    epgMap[channelId]!!.programmes + listOf(
-                                        EpgProgramme(
-                                            startAt = parseTime(startTime),
-                                            endAt = parseTime(stopTime),
-                                            title = title,
-                                        )
-                                    )
-                                )
-                            )
                         }
                     }
                 }
@@ -90,80 +115,112 @@ class EpgRepository : FileCacheRepository("epg.json") {
             eventType = parser.next()
         }
 
-        log.i("解析节目单完成，共${epgMap.size}个频道")
-        return@withContext EpgList(epgMap.values.toList())
+        val epgList = acceptedIds.mapNotNull { id ->
+            val programmes = programmesByChannel[id] ?: return@mapNotNull null
+            programmes.sortBy { it.startAt }
+            Epg(channel = channelNames[id]?.takeIf { it.isNotBlank() } ?: id,
+                id = id,
+                programmes = EpgProgrammeList(programmes))
+        }
+
+        log.i("解析节目单完成：${epgList.size} 个频道，${epgList.sumOf { it.programmes.size }} 条节目")
+        EpgList(epgList)
     }
 
+    /**
+     * 获取节目单。urls 按优先级排列，前一个失败会自动尝试下一个。
+     */
+    suspend fun getEpgList(
+        urls: List<String>,
+        filteredChannels: List<String> = emptyList(),
+        refreshTimeThreshold: Int,
+    ): EpgList = withContext(Dispatchers.Default) {
+        val candidates = (urls.filter { it.isNotBlank() }.distinct()).ifEmpty { listOf("") }
+        val ids = filteredChannels.toHashSet()
+        val allowRefresh = Calendar.getInstance().get(Calendar.HOUR_OF_DAY) >= refreshTimeThreshold
+        var lastError: Exception? = null
+
+        for (url in candidates) {
+            try {
+                val file = EpgXmlCache(url).getOrDownload(allowRefresh)
+                file.inputStream().buffered().use { stream ->
+                    val epgList = parseFromXml(stream, ids)
+                    if (epgList.isNotEmpty()) {
+                        // 保留原有 JSON 缓存格式，供设置页/诊断继续使用
+                        setCacheData(Json.encodeToString(epgList.value))
+                        SP_EPG_LAST_URL = url
+                        return@withContext epgList
+                    }
+                }
+            } catch (ex: Exception) {
+                lastError = ex
+                log.e("节目单源不可用: $url", ex)
+            }
+        }
+
+        // 全部远程源失败时退回到上一次成功解析的 JSON 缓存
+        val cached = runCatching { getCacheData() }.getOrNull()
+        if (!cached.isNullOrBlank()) {
+            log.w("所有节目单源均失败，使用本地缓存")
+            return@withContext runCatching {
+                EpgList(Json.decodeFromString<List<Epg>>(cached))
+            }.getOrDefault(EpgList())
+        }
+
+        throw lastError ?: Exception("获取节目单失败")
+    }
+
+    /** 兼容旧调用 */
     suspend fun getEpgList(
         xmlUrl: String,
         filteredChannels: List<String> = emptyList(),
         refreshTimeThreshold: Int,
-    ) = withContext(Dispatchers.Default) {
-        try {
-            if (Calendar.getInstance().get(Calendar.HOUR_OF_DAY) < refreshTimeThreshold) {
-                log.d("未到时间点，不刷新节目单")
-                return@withContext EpgList()
-            }
+    ): EpgList = getEpgList(listOf(xmlUrl), filteredChannels, refreshTimeThreshold)
 
-            val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
+    @Volatile
+    private var SP_EPG_LAST_URL: String = ""
 
-            val xmlJson = getOrRefresh({ lastModified, _ ->
-                dateFormat.format(System.currentTimeMillis()) != dateFormat.format(lastModified)
-            }) {
-                val xmlString = epgXmlRepository.getEpgXml(xmlUrl)
-                Json.encodeToString(parseFromXml(xmlString, filteredChannels).value)
-            }
+    fun lastUsedUrl(): String = SP_EPG_LAST_URL
 
-            EpgList(Json.decodeFromString<List<Epg>>(xmlJson))
-        } catch (ex: Exception) {
-            log.e("获取节目单失败", ex)
-            throw Exception(ex)
-        }
-    }
-}
-
-/**
- * 节目单xml获取
- */
-private class EpgXmlRepository : FileCacheRepository("epg.xml") {
-    private val log = Logger.create(javaClass.simpleName)
-
-    companion object {
-        private val httpClient = OkHttpClient.Builder()
-            .connectTimeout(30, java.util.concurrent.TimeUnit.SECONDS)
-            .readTimeout(30, java.util.concurrent.TimeUnit.SECONDS)
+    /** 单个 EPG 地址的下载缓存，直接落盘，不经过 String 中转 */
+    private class EpgXmlCache(private val url: String) {
+        private val log = Logger.create("EpgXmlCache")
+        private val file = File(AppGlobal.cacheDir, "epg_${url.hashCode()}.xml")
+        private val client = OkHttpClient.Builder()
+            .connectTimeout(30, TimeUnit.SECONDS)
+            .readTimeout(30, TimeUnit.SECONDS)
             .build()
-    }
 
-    /**
-     * 获取远程xml
-     */
-    private suspend fun fetchXml(url: String): String = withContext(Dispatchers.IO) {
-        log.d("获取远程节目单xml: $url")
+        suspend fun getOrDownload(allowRefresh: Boolean): File = withContext(Dispatchers.IO) {
+            val expired = allowRefresh && (!file.exists()
+                || System.currentTimeMillis() - file.lastModified() > 6 * 60 * 60 * 1000L)
+            if (!file.exists() && !allowRefresh) throw Exception("节目单尚未缓存")
+            if (!expired) return@withContext file
 
-        val request = Request.Builder().url(url).build()
+            log.d("下载节目单: ${url.ifBlank { "(空地址，跳过远程)" }}")
+            if (url.isBlank()) throw Exception("未配置节目单地址")
 
-        try {
-            with(httpClient.newCall(request).execute()) {
-                if (!isSuccessful) {
-                    throw Exception("获取远程节目单xml失败: $code")
+            val request = Request.Builder().url(url).build()
+            client.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) throw Exception("获取节目单失败: ${response.code}")
+
+                val body = response.body ?: throw Exception("节目单响应为空")
+                val source: InputStream = if (url.endsWith(".gz", ignoreCase = true)) {
+                    GZIPInputStream(body.byteStream())
+                } else {
+                    body.byteStream()
                 }
 
-                val fetcher = EpgFetcher.instances.first { it.isSupport(url) }
-
-                return@with fetcher.fetch(this)
+                val tmp = File(file.parentFile, "${file.name}.tmp")
+                source.use { input ->
+                    tmp.outputStream().buffered().use { output -> input.copyTo(output) }
+                }
+                if (!tmp.renameTo(file)) {
+                    tmp.copyTo(file, overwrite = true)
+                    tmp.delete()
+                }
             }
-        } catch (ex: Exception) {
-            throw Exception("获取远程节目单xml失败，请检查网络连接", ex)
-        }
-    }
-
-    /**
-     * 获取xml
-     */
-    suspend fun getEpgXml(url: String): String {
-        return getOrRefresh(0) {
-            fetchXml(url)
+            file
         }
     }
 }

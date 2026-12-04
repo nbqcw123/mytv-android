@@ -1,6 +1,9 @@
 package top.yogiczy.mytv.ui.utils
 
+import android.app.ActivityManager
 import android.content.Context
+import android.os.Build
+import android.os.Debug
 import android.widget.Toast
 import com.koushikdutta.async.AsyncServer
 import com.koushikdutta.async.http.body.JSONObjectBody
@@ -19,6 +22,7 @@ import top.yogiczy.mytv.R
 import top.yogiczy.mytv.data.repositories.epg.EpgRepository
 import top.yogiczy.mytv.data.repositories.iptv.IptvRepository
 import top.yogiczy.mytv.data.utils.Constants
+import top.yogiczy.mytv.ui.screens.leanback.video.player.PlayerDiagnostics
 import top.yogiczy.mytv.utils.ApkInstaller
 import top.yogiczy.mytv.utils.Loggable
 import top.yogiczy.mytv.utils.Logger
@@ -35,12 +39,15 @@ object HttpServer : Loggable() {
     }
 
     private var showToast: (String) -> Unit = { }
+    private lateinit var appContext: Context
+    private val startTimeMs = System.currentTimeMillis()
 
     val serverUrl: String by lazy {
         "http://${getLocalIpAddress()}:${SERVER_PORT}"
     }
 
     fun start(context: Context, showToast: (String) -> Unit) {
+        appContext = context.applicationContext
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 val server = AsyncHttpServer()
@@ -66,6 +73,18 @@ object HttpServer : Loggable() {
 
                 server.post("/api/upload/apk") { request, response ->
                     handleUploadApk(request, response, context)
+                }
+
+                server.get("/api/diag") { _, response -> handleDiagnostics(response) }
+
+                server.post("/api/upload/m3u") { request, response ->
+                    handleUploadM3u(request, response, context)
+                }
+
+                server.get("/api/backup") { _, response -> handleBackup(response) }
+
+                server.post("/api/restore") { request, response ->
+                    handleRestore(request, response)
                 }
 
                 HttpServer.showToast = showToast
@@ -176,6 +195,95 @@ object HttpServer : Loggable() {
         wrapResponse(response).send("success")
     }
 
+    private fun handleDiagnostics(response: AsyncHttpServerResponse) {
+        val activityManager = appContext.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
+        val memoryInfo = ActivityManager.MemoryInfo().also { activityManager?.getMemoryInfo(it) }
+        val runtime = Runtime.getRuntime()
+
+        val diag = DiagnosticsInfo(
+            appVersion = "${Build.VERSION.RELEASE} / SDK ${Build.VERSION.SDK_INT}",
+            device = "${Build.BRAND} ${Build.MODEL}",
+            uptimeSeconds = (System.currentTimeMillis() - startTimeMs) / 1000,
+            javaHeapUsedMb = (runtime.totalMemory() - runtime.freeMemory()) / 1024 / 1024,
+            nativeHeapUsedMb = Debug.getNativeHeapAllocatedSize() / 1024 / 1024,
+            availableMemoryMb = memoryInfo.availMem / 1024 / 1024,
+            lowMemory = memoryInfo.lowMemory,
+            cacheFiles = AppGlobal.cacheDir.listFiles()?.size ?: 0,
+            cacheSizeMb = (AppGlobal.cacheDir.listFiles()?.sumOf { it.length() } ?: 0L) / 1024 / 1024,
+            logCount = Logger.history.size,
+            player = PlayerDiagnostics.get(),
+        )
+
+        wrapResponse(response).apply {
+            setContentType("application/json")
+            send(Json.encodeToString(diag))
+        }
+    }
+
+    private fun handleUploadM3u(
+        request: AsyncHttpServerRequest,
+        response: AsyncHttpServerResponse,
+        context: Context,
+    ) {
+        val body = request.getBody<MultipartFormDataBody>()
+        val target = File(AppGlobal.cacheDir, "uploaded_source.m3u")
+        val os = target.outputStream()
+
+        body.setMultipartCallback { part ->
+            if (part.isFile) {
+                body.setDataCallback { _, bb -> os.write(bb.allByteArray) }
+            }
+        }
+        body.setEndCallback {
+            runCatching {
+                os.flush()
+                os.close()
+                SP.iptvSourceUrl = "local:${target.name}"
+                IptvRepository().clearCache()
+                CoroutineScope(Dispatchers.Main).launch {
+                    Toast.makeText(context, "本地直播源已推送，请重启应用", Toast.LENGTH_SHORT).show()
+                }
+            }.onFailure { ex ->
+                log.e("保存本地直播源失败", ex)
+            }
+        }
+
+        wrapResponse(response).send("success")
+    }
+
+    private fun handleBackup(response: AsyncHttpServerResponse) {
+        val prefs = SP.getInstance(appContext).all
+            .mapValues { it.value?.toString() ?: "" }
+        wrapResponse(response).apply {
+            setContentType("application/json")
+            send(Json.encodeToString(prefs))
+        }
+    }
+
+    private fun handleRestore(request: AsyncHttpServerRequest, response: AsyncHttpServerResponse) {
+        val body = request.getBody<JSONObjectBody>().get()
+        val editor = SP.getInstance(appContext).edit()
+        val current = SP.getInstance(appContext).all
+
+        body.keys().forEach { key ->
+            val raw = body.get(key).toString()
+            when (val original = current[key]) {
+                is Boolean -> editor.putBoolean(key, raw.toBooleanStrictOrNull() ?: original)
+                is Int -> editor.putInt(key, raw.toIntOrNull() ?: original)
+                is Long -> editor.putLong(key, raw.toLongOrNull() ?: original)
+                is Float -> editor.putFloat(key, raw.toFloatOrNull() ?: original)
+                is Set<*> -> editor.putStringSet(
+                    key,
+                    raw.trim('[', ']').split(',').map { it.trim().trim('"') }.toSet()
+                )
+                else -> editor.putString(key, raw)
+            }
+        }
+        editor.apply()
+
+        wrapResponse(response).send("success")
+    }
+
     private fun getLocalIpAddress(): String {
         val defaultIp = "0.0.0.0"
 
@@ -208,4 +316,19 @@ private data class AllSettings(
     val videoPlayerUserAgent: String,
 
     val logHistory: List<Logger.HistoryItem>,
+)
+
+@Serializable
+private data class DiagnosticsInfo(
+    val appVersion: String,
+    val device: String,
+    val uptimeSeconds: Long,
+    val javaHeapUsedMb: Long,
+    val nativeHeapUsedMb: Long,
+    val availableMemoryMb: Long,
+    val lowMemory: Boolean,
+    val cacheFiles: Int,
+    val cacheSizeMb: Long,
+    val logCount: Int,
+    val player: PlayerDiagnostics.Snapshot,
 )

@@ -95,6 +95,48 @@
                     </van-cell-group>
                 </template>
 
+                <template v-else-if="tabActive === 'diag'">
+                    <van-cell-group inset title="播放器">
+                        <van-cell title="刷新" is-link @click="refreshDiagnostics" />
+                        <van-cell v-if="diagnostics" title="地址" :label="diagnostics.player.url" />
+                        <van-cell v-if="diagnostics" title="协议 / 分辨率"
+                                  :value="diagnostics.player.contentType + ' / ' + diagnostics.player.videoWidth + 'x' + diagnostics.player.videoHeight" />
+                        <van-cell v-if="diagnostics" title="帧率 / 视频解码器"
+                                  :label="diagnostics.player.videoFrameRate + ' fps · ' + diagnostics.player.videoDecoder" />
+                        <van-cell v-if="diagnostics" title="音频 / 解码器"
+                                  :label="diagnostics.player.audioMimeType + ' · ' + diagnostics.player.audioDecoder" />
+                        <van-cell v-if="diagnostics" title="解码策略"
+                                  :value="diagnostics.player.decoderMode + (diagnostics.player.audioPassthrough ? ' · 直通' : '')" />
+                        <van-cell v-if="diagnostics" title="自动刷新率"
+                                  :value="diagnostics.player.autoFrameRate ? '开启' : '关闭'" />
+                    </van-cell-group>
+
+                    <van-cell-group inset title="设备">
+                        <van-cell v-if="diagnostics" title="机型"
+                                  :value="diagnostics.device + ' / Android ' + diagnostics.appVersion" />
+                        <van-cell v-if="diagnostics" title="运行时间"
+                                  :value="Math.floor(diagnostics.uptimeSeconds / 60) + ' 分钟'" />
+                        <van-cell v-if="diagnostics" title="内存"
+                                  :label="'Java ' + diagnostics.javaHeapUsedMb + 'MB · Native ' + diagnostics.nativeHeapUsedMb + 'MB · 可用 ' + diagnostics.availableMemoryMb + 'MB'" />
+                        <van-cell v-if="diagnostics" title="缓存"
+                                  :value="diagnostics.cacheFiles + ' 个文件 / ' + diagnostics.cacheSizeMb + 'MB'" />
+                    </van-cell-group>
+
+                    <van-cell-group inset title="配置">
+                        <van-cell title="上传本地 M3U 源">
+                            <template #extra>
+                                <van-uploader :after-read="uploadM3u" accept=".m3u,.txt" />
+                            </template>
+                        </van-cell>
+                        <van-cell title="备份配置" is-link @click="downloadBackup" />
+                        <van-cell title="恢复配置">
+                            <template #extra>
+                                <van-uploader :after-read="restoreBackup" accept=".json" />
+                            </template>
+                        </van-cell>
+                    </van-cell-group>
+                </template>
+
                 <template v-else-if="tabActive === 'log'">
                     <van-list>
                         <van-cell v-for="item in settings.logHistory" :key="item.time" :label="item.cause">
@@ -116,8 +158,9 @@
                 </template>
 
                 <van-tabbar v-model="tabActive">
-                    <van-tabbar-item name="config" icon="tv-o">配置</van-tabbar-item>
-                    <van-tabbar-item name="log" icon="list-switch">日志</van-tabbar-item>
+                <van-tabbar-item name="config" icon="tv-o">配置</van-tabbar-item>
+                <van-tabbar-item name="diag" icon="info-o">诊断</van-tabbar-item>
+                <van-tabbar-item name="log" icon="list-switch">日志</van-tabbar-item>
                 </van-tabbar>
             </template>
 
@@ -150,6 +193,65 @@
                 const tabActive = ref('config')
 
                 const settings = ref()
+                const diagnostics = ref()
+
+                async function refreshDiagnostics() {
+                    try {
+                        diagnostics.value = await (await requestApi('/api/diag')).json()
+                    } catch (e) {
+                        vant.showFailToast('无法获取诊断信息')
+                        console.error(e)
+                    }
+                }
+
+                async function uploadM3u(file) {
+                    try {
+                        vant.showLoadingToast({ message: '推送中...', forbidClick: true, duration: 0 })
+                        const formData = new FormData()
+                        formData.append('filename', file.file)
+                        await requestApi('/api/upload/m3u', { method: 'POST', body: formData })
+                        vant.closeToast()
+                        vant.showSuccessToast('已推送，请重启应用')
+                    } catch (e) {
+                        vant.closeToast()
+                        vant.showFailToast('推送失败')
+                        console.error(e)
+                    }
+                }
+
+                async function downloadBackup() {
+                    try {
+                        const data = await (await requestApi('/api/backup')).text()
+                        const blob = new Blob([data], { type: 'application/json' })
+                        const a = document.createElement('a')
+                        a.href = URL.createObjectURL(blob)
+                        a.download = 'mytv-backup.json'
+                        a.click()
+                        URL.revokeObjectURL(a.href)
+                    } catch (e) {
+                        vant.showFailToast('备份失败')
+                        console.error(e)
+                    }
+                }
+
+                async function restoreBackup(file) {
+                    try {
+                        vant.showLoadingToast({ message: '恢复中...', forbidClick: true, duration: 0 })
+                        await requestApi('/api/restore', {
+                            method: 'POST',
+                            body: await file.file.text(),
+                            headers: { 'Content-Type': 'application/json' }
+                        })
+                        await refreshSettings()
+                        vant.closeToast()
+                        vant.showSuccessToast('已恢复，请重启应用')
+                    } catch (e) {
+                        vant.closeToast()
+                        vant.showFailToast('恢复失败')
+                        console.error(e)
+                    }
+                }
+
                 async function confirmSettings() {
                     try {
                         vant.showLoadingToast({ message: '加载中...', forbidClick: true, duration: 0 })
@@ -181,6 +283,7 @@
 
                 onMounted(async () => {
                     await refreshSettings()
+                    await refreshDiagnostics()
                 })
 
                 async function uploaderAfterRead(file) {
@@ -201,8 +304,13 @@
                     isDark,
                     tabActive,
                     settings,
+                    diagnostics,
                     confirmSettings,
                     uploaderAfterRead,
+                    refreshDiagnostics,
+                    uploadM3u,
+                    downloadBackup,
+                    restoreBackup,
                 }
             }
         })

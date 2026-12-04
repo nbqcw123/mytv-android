@@ -32,6 +32,16 @@ class IptvRepository : FileCacheRepository("iptv.txt") {
     private suspend fun fetchSource(sourceUrl: String) = withContext(Dispatchers.IO) {
         log.d("获取远程直播源: $sourceUrl")
 
+        // WebUI 上传的本地源：local:文件名，只从应用缓存目录读取
+        if (sourceUrl.startsWith("local:", ignoreCase = true)) {
+            val fileName = sourceUrl.removePrefix("local:")
+            require(fileName.isNotBlank() && !fileName.contains("/") && !fileName.contains("\\")) {
+                "非法的本地源文件名"
+            }
+            val localFile = java.io.File(top.yogiczy.mytv.AppGlobal.cacheDir, fileName)
+            return@withContext localFile.readText()
+        }
+
         val request = Request.Builder().url(sourceUrl).build()
 
         try {
@@ -46,6 +56,18 @@ class IptvRepository : FileCacheRepository("iptv.txt") {
             log.e("获取远程直播源失败", ex)
             throw Exception("获取远程直播源失败，请检查网络连接", ex)
         }
+    }
+
+    /**
+     * 从已缓存的 M3U 首行读取 x-tvg-url，作为 EPG 备用地址。
+     * 不触发网络请求，只读缓存。
+     */
+    suspend fun discoverEpgUrl(): String? = withContext(Dispatchers.IO) {
+        val data = runCatching { getCacheData() }.getOrNull() ?: return@withContext null
+        Regex("x-tvg-url=\"([^\"]+)\"")
+            .find(data.lineSequence().firstOrNull { it.startsWith("#EXTM3U") } ?: "")
+            ?.groupValues?.get(1)
+            ?.takeIf { it.startsWith("http", ignoreCase = true) }
     }
 
     /**

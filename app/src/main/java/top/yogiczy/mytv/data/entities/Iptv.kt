@@ -18,6 +18,26 @@ data class Iptv(
     val channelName: String = "",
 
     /**
+     * M3U 中的 tvg-id，用于精确匹配节目单
+     */
+    val tvgId: String = "",
+
+    /**
+     * catchup 模板类型（default / append / shift / flussonic / xtream）
+     */
+    val catchupType: String = "",
+
+    /**
+     * catchup 地址模板（可含 {start}/{end}/{channel}/{id} 占位符）
+     */
+    val catchupTemplate: String = "",
+
+    /**
+     * xtream 回看使用的频道 id
+     */
+    val catchupId: String = "",
+
+    /**
      * 播放地址
      */
     val urlList: List<String> = emptyList(),

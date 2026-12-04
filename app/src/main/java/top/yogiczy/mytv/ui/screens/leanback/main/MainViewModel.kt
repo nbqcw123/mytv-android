@@ -70,10 +70,21 @@ class LeanbackMainViewModel : ViewModel() {
             val iptvGroupList = (_uiState.value as LeanbackMainUiState.Ready).iptvGroupList
 
             flow {
+                // 主地址 + M3U 内嵌 x-tvg-url 作为备用，任一可用即可
+                val discoveredUrl = iptvRepository.discoverEpgUrl()
+                val urls = listOfNotNull(SP.epgXmlUrl, discoveredUrl)
+                val ids = buildSet {
+                    iptvGroupList.iptvList.forEach { iptv ->
+                        if (iptv.channelName.isNotBlank()) add(iptv.channelName)
+                        if (iptv.tvgId.isNotBlank()) add(iptv.tvgId)
+                        if (iptv.name.isNotBlank()) add(iptv.name)
+                    }
+                }
+
                 emit(
                     epgRepository.getEpgList(
-                        xmlUrl = SP.epgXmlUrl,
-                        filteredChannels = iptvGroupList.iptvList.map { it.channelName },
+                        urls = urls,
+                        filteredChannels = ids.toList(),
                         refreshTimeThreshold = SP.epgRefreshTimeThreshold,
                     )
                 )

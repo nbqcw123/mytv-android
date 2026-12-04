@@ -16,6 +16,7 @@ import top.yogiczy.mytv.data.entities.IptvGroupList
 import top.yogiczy.mytv.data.entities.IptvGroupList.Companion.iptvIdx
 import top.yogiczy.mytv.data.entities.IptvGroupList.Companion.iptvList
 import top.yogiczy.mytv.data.utils.Constants
+import top.yogiczy.mytv.ui.screens.leanback.video.CatchupController
 import top.yogiczy.mytv.ui.screens.leanback.video.LeanbackVideoPlayerState
 import top.yogiczy.mytv.ui.screens.leanback.video.rememberLeanbackVideoPlayerState
 import top.yogiczy.mytv.ui.utils.SP
@@ -63,6 +64,11 @@ class LeanbackMainContentState(
         }
 
     init {
+        CatchupController.register(
+            onPlay = { url -> videoPlayerState.prepare(url) },
+            onBackToLive = { changeCurrentIptv(_currentIptv, _currentIptvUrlIdx) },
+        )
+
         changeCurrentIptv(iptvGroupList.iptvList.getOrElse(SP.iptvLastIptvIdx) {
             iptvGroupList.firstOrNull()?.iptvList?.firstOrNull() ?: Iptv()
         })
@@ -110,6 +116,7 @@ class LeanbackMainContentState(
     }
 
     fun changeCurrentIptv(iptv: Iptv, urlIdx: Int? = null) {
+        CatchupController.markLive()
         _isPanelVisible = false
 
         if (iptv == _currentIptv && urlIdx == null) return
