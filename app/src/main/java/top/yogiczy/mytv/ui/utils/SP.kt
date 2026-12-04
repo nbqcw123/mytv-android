@@ -103,7 +103,11 @@ object SP {
     // ---- Properties ----
     var appBootLaunch: Boolean by boolPref(K_APP_BOOT_LAUNCH, false)
     var appLastLatestVersion: String by stringPref(K_APP_LAST_LATEST_VERSION, "")
-    var appDeviceDisplayType: AppDeviceDisplayType by intEnumPref(K_APP_DEVICE_DISPLAY_TYPE, AppDeviceDisplayType.LEANBACK)
+    var appDeviceDisplayType: AppDeviceDisplayType
+        get() = enumValues<AppDeviceDisplayType>()
+            .firstOrNull { it.value == sp.getInt(K_APP_DEVICE_DISPLAY_TYPE, AppDeviceDisplayType.LEANBACK.value) }
+            ?: AppDeviceDisplayType.LEANBACK
+        set(value) = sp.edit().putInt(K_APP_DEVICE_DISPLAY_TYPE, value.value).apply()
     var debugShowFps: Boolean by boolPref(K_DEBUG_SHOW_FPS, false)
     var debugShowVideoPlayerMetadata: Boolean by boolPref(K_DEBUG_SHOW_VIDEO_PLAYER_METADATA, false)
     var iptvLastIptvIdx: Int by intPref(K_IPTV_LAST_IPTV_IDX, 0)
@@ -126,28 +130,32 @@ object SP {
     var uiUseClassicPanelScreen: Boolean by boolPref(K_UI_USE_CLASSIC_PANEL_SCREEN, false)
     var uiDensityScaleRatio: Float by floatPref(K_UI_DENSITY_SCALE_RATIO, 1f)
     var uiFontScaleRatio: Float by floatPref(K_UI_FONT_SCALE_RATIO, 1f)
-    var uiTimeShowMode: UiTimeShowMode by intEnumPref(K_UI_TIME_SHOW_MODE, UiTimeShowMode.ALWAYS)
+    var uiTimeShowMode: UiTimeShowMode
+        get() = enumValues<UiTimeShowMode>()
+            .firstOrNull { it.value == sp.getInt(K_UI_TIME_SHOW_MODE, UiTimeShowMode.ALWAYS.value) }
+            ?: UiTimeShowMode.ALWAYS
+        set(value) = sp.edit().putInt(K_UI_TIME_SHOW_MODE, value.value).apply()
     var uiPipMode: Boolean by boolPref(K_UI_PIP_MODE, false)
     var updateForceRemind: Boolean by boolPref(K_UPDATE_FORCE_REMIND, false)
     var videoPlayerUserAgent: String by stringPref(K_VIDEO_PLAYER_USER_AGENT, Constants.VIDEO_PLAYER_USER_AGENT)
     var videoPlayerLoadTimeout: Long by longPref(K_VIDEO_PLAYER_LOAD_TIMEOUT, Constants.VIDEO_PLAYER_LOAD_TIMEOUT)
-    var videoPlayerAspectRatio: VideoPlayerAspectRatio by intEnumPref(K_VIDEO_PLAYER_ASPECT_RATIO, VideoPlayerAspectRatio.ORIGINAL)
-    var videoPlayerDecoderMode: VideoPlayerDecoderMode by intEnumPref(K_VIDEO_PLAYER_DECODER_MODE, VideoPlayerDecoderMode.AUTO)
+    var videoPlayerAspectRatio: VideoPlayerAspectRatio
+        get() = enumValues<VideoPlayerAspectRatio>()
+            .firstOrNull { it.value == sp.getInt(K_VIDEO_PLAYER_ASPECT_RATIO, VideoPlayerAspectRatio.ORIGINAL.value) }
+            ?: VideoPlayerAspectRatio.ORIGINAL
+        set(value) = sp.edit().putInt(K_VIDEO_PLAYER_ASPECT_RATIO, value.value).apply()
+
+    var videoPlayerDecoderMode: VideoPlayerDecoderMode
+        get() = enumValues<VideoPlayerDecoderMode>()
+            .firstOrNull { it.value == sp.getInt(K_VIDEO_PLAYER_DECODER_MODE, VideoPlayerDecoderMode.AUTO.value) }
+            ?: VideoPlayerDecoderMode.AUTO
+        set(value) = sp.edit().putInt(K_VIDEO_PLAYER_DECODER_MODE, value.value).apply()
     var videoPlayerAudioPassthrough: Boolean by boolPref(K_VIDEO_PLAYER_AUDIO_PASSTHROUGH, false)
     var videoPlayerAutoFrameRate: Boolean by boolPref(K_VIDEO_PLAYER_AUTO_FRAME_RATE, false)
     var videoPlayerRtspForceTcp: Boolean by boolPref(K_VIDEO_PLAYER_RTSP_FORCE_TCP, false)
     var videoPlayerRtspTcpTimeout: Long by longPref(K_VIDEO_PLAYER_RTSP_TCP_TIMEOUT, 4000L)
 
     // ---- Enum helpers ----
-    private inline fun <reified T : Enum<T>> intEnumPref(key: String, default: T) = object {
-        operator fun getValue(thisRef: Any?, property: kotlin.reflect.KProperty<*>): T {
-            val value = sp.getInt(key, default.value)
-            return enumValues<T>().firstOrNull { (it as? EnumWithValue)?.value == value } ?: default
-        }
-        operator fun setValue(thisRef: Any?, property: kotlin.reflect.KProperty<*>, value: T) =
-            sp.edit().putInt(key, (value as EnumWithValue).value).apply()
-    }
-
     interface EnumWithValue {
         val value: Int
     }

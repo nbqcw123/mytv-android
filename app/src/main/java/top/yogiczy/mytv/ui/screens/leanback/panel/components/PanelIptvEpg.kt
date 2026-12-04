@@ -191,8 +191,8 @@ private fun LeanbackIptvEpgDialogPreview() {
             iptvProvider = { Iptv.EXAMPLE },
             epgProvider = {
                 Epg(
-                    "CCTV1",
-                    EpgProgrammeList(
+                    channel = "CCTV1",
+                    programmes = EpgProgrammeList(
                         listOf(
                             EpgProgramme(
                                 startAt = System.currentTimeMillis() - 2000000,
