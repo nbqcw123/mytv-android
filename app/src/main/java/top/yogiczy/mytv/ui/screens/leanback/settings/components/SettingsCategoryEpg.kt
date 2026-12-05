@@ -100,10 +100,11 @@ fun LeanbackSettingsCategoryEpg(
             var showDialog by remember { mutableStateOf(false) }
 
             LeanbackSettingsCategoryListItem(
-                headlineContent = "节目单",
-                supportingContent = settingsViewModel.epgXmlUrl,
-                trailingContent = if (settingsViewModel.epgXmlUrl != Constants.EPG_XML_URL) "已启用" else "默认",
+                headlineContent = "自定义节目单",
+                supportingContent = if (settingsViewModel.epgXmlUrl != Constants.EPG_XML_URL) settingsViewModel.epgXmlUrl else null,
+                trailingContent = if (settingsViewModel.epgXmlUrl != Constants.EPG_XML_URL) "已启用" else "未启用",
                 onSelected = { showDialog = true },
+                remoteConfig = true,
             )
 
             LeanbackSettingsEpgSourceHistoryDialog(
@@ -200,9 +201,8 @@ private fun LeanbackSettingsEpgSourceHistoryDialog(
                             onClick = { },
                             headlineContent = {
                                 androidx.tv.material3.Text(
-                                    text = if (url == Constants.EPG_XML_URL) "默认节目单" else url,
+                                    text = if (url == Constants.EPG_XML_URL) "默认节目单：$url" else url,
                                     modifier = Modifier.fillMaxWidth(),
-                                    maxLines = if (isFocused) Int.MAX_VALUE else 2,
                                 )
                             },
                             trailingContent = {

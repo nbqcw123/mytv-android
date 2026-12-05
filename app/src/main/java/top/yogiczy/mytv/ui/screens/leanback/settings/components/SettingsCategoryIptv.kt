@@ -123,10 +123,11 @@ fun LeanbackSettingsCategoryIptv(
             var showDialog by remember { mutableStateOf(false) }
 
             LeanbackSettingsCategoryListItem(
-                headlineContent = "直播源",
-                supportingContent = settingsViewModel.iptvSourceUrl,
-                trailingContent = if (settingsViewModel.iptvSourceUrl != Constants.IPTV_SOURCE_URL) "已启用" else "默认",
+                headlineContent = "自定义直播源",
+                supportingContent = if (settingsViewModel.iptvSourceUrl != Constants.IPTV_SOURCE_URL) settingsViewModel.iptvSourceUrl else null,
+                trailingContent = if (settingsViewModel.iptvSourceUrl != Constants.IPTV_SOURCE_URL) "已启用" else "未启用",
                 onSelected = { showDialog = true },
+                remoteConfig = true,
             )
 
             LeanbackSettingsIptvSourceHistoryDialog(showDialogProvider = { showDialog },
@@ -222,9 +223,8 @@ private fun LeanbackSettingsIptvSourceHistoryDialog(
                             onClick = { },
                             headlineContent = {
                                 androidx.tv.material3.Text(
-                                    text = if (source == Constants.IPTV_SOURCE_URL) "默认直播源（网络需要支持ipv6）" else source,
+                                    text = if (source == Constants.IPTV_SOURCE_URL) "默认直播源：$source" else source,
                                     modifier = Modifier.fillMaxWidth(),
-                                    maxLines = if (isFocused) Int.MAX_VALUE else 2,
                                 )
                             },
                             trailingContent = {
