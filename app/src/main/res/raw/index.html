@@ -13,6 +13,58 @@
             color: #f5f5f5;
             background-color: black;
         }
+        .ua-select {
+            width: 100%;
+            max-width: 240px;
+            padding: 6px 8px;
+            border: 1px solid #dcdee0;
+            border-radius: 6px;
+            background: transparent;
+            color: inherit;
+            font-size: 14px;
+        }
+        .push-dialog-mask {
+            position: fixed;
+            inset: 0;
+            z-index: 2000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0, 0, 0, 0.5);
+        }
+        .push-dialog {
+            width: 80%;
+            max-width: 320px;
+            padding: 20px;
+            border-radius: 12px;
+            background: #fff;
+            color: #323233;
+            text-align: center;
+        }
+        .van-theme-dark .push-dialog {
+            background: #1a1a1a;
+            color: #f5f5f5;
+        }
+        .push-dialog-title {
+            font-size: 17px;
+            font-weight: 600;
+            margin-bottom: 12px;
+        }
+        .push-dialog-message {
+            font-size: 15px;
+            margin-bottom: 20px;
+        }
+        .push-dialog-message.ok { color: #07c160; }
+        .push-dialog-message.fail { color: #ee0a24; }
+        .push-dialog-btn {
+            width: 100%;
+            padding: 10px;
+            border: none;
+            border-radius: 6px;
+            background: #1989fa;
+            color: #fff;
+            font-size: 15px;
+        }
     </style>
 </head>
 
@@ -32,56 +84,33 @@
                     </van-cell-group>
 
                     <van-cell-group inset title="直播源">
-                        <van-cell title="自定义直播源">
-                            <template #label>
-                                <van-space class="w-full" direction="vertical" size="small">
-                                    <span>支持m3u链接与tvbox链接</span>
-                                    <van-field class="!p-0" placeholder="置为空时，将恢复默认"
-                                        v-model="settings.iptvSourceUrl" type="textarea" rows="2"></van-field>
-                                </van-space>
-                            </template>
-
-                            <template #extra>
-                                <van-button @click="settings.iptvSourceCachedAt = 0; confirmSettings()" size="small"
-                                    type="primary">推送链接
-                                </van-button>
+                        <van-cell title="自定义直播源" label="支持m3u链接与tvbox链接；置为空时恢复默认">
+                            <template #value>
+                                <van-field class="!p-0" placeholder="请输入直播源地址"
+                                    v-model="settings.iptvSourceUrl" type="textarea" rows="2"
+                                    @blur="pushIptvSource" @keyup.enter="pushIptvSource" />
                             </template>
                         </van-cell>
                     </van-cell-group>
 
                     <van-cell-group inset title="节目单">
-                        <van-cell title="自定义节目单">
-                            <template #label>
-                                <van-space class="w-full" direction="vertical" size="small">
-                                    <span>支持xml、xml.gz格式</span>
-                                    <van-field class="!p-0" placeholder="置为空时，将恢复默认"
-                                        v-model="settings.epgXmlUrl" type="textarea" rows="2"></van-field>
-                                </van-space>
-                            </template>
-
-                            <template #extra>
-                                <van-button
-                                    @click="settings.epgXmlCachedAt = 0; settings.epgCachedHash = 0; confirmSettings()"
-                                    size="small" type="primary">推送链接
-                                </van-button>
+                        <van-cell title="自定义节目单" label="支持xml、xml.gz格式；置为空时恢复默认">
+                            <template #value>
+                                <van-field class="!p-0" placeholder="请输入节目单地址"
+                                    v-model="settings.epgXmlUrl" type="textarea" rows="2"
+                                    @blur="pushEpgXml" @keyup.enter="pushEpgXml" />
                             </template>
                         </van-cell>
                     </van-cell-group>
 
                     <van-cell-group inset title="播放器">
-                        <van-cell title="自定义UA">
-                            <template #label>
-                                <van-space class="w-full" direction="vertical" size="small">
-                                    <van-field class="!p-0" placeholder="置为空时，将恢复默认"
-                                            v-model="settings.videoPlayerUserAgent" type="textarea" rows="2"></van-field>
-                                </van-space>
-                            </template>
-
-                            <template #extra>
-                                <van-button
-                                        @click="settings.epgXmlCachedAt = 0; settings.epgCachedHash = 0; confirmSettings()"
-                                        size="small" type="primary">推送
-                                </van-button>
+                        <van-cell title="自定义UA" label="选择内置预设后自动推送">
+                            <template #value>
+                                <select class="ua-select" v-model="uaPreset" @change="pushUserAgent">
+                                    <option v-for="preset in uaPresets" :key="preset.value" :value="preset.value">
+                                        {{ preset.label }}
+                                    </option>
+                                </select>
                             </template>
                         </van-cell>
                     </van-cell-group>
@@ -157,6 +186,16 @@
                     </van-list>
                 </template>
 
+                <div v-if="pushResult" class="push-dialog-mask" @click.self="pushResult = null">
+                    <div class="push-dialog">
+                        <div class="push-dialog-title">推送结果</div>
+                        <div class="push-dialog-message" :class="pushResult.success ? 'ok' : 'fail'">
+                            {{ pushResult.success ? '推送成功，需重启生效' : '推送失败' }}
+                        </div>
+                        <button class="push-dialog-btn" @click="pushResult = null">关闭</button>
+                    </div>
+                </div>
+
                 <van-tabbar v-model="tabActive">
                 <van-tabbar-item name="config" icon="tv-o">配置</van-tabbar-item>
                 <van-tabbar-item name="diag" icon="info-o">诊断</van-tabbar-item>
@@ -194,6 +233,15 @@
 
                 const settings = ref()
                 const diagnostics = ref()
+                const pushResult = ref(null)
+
+                const uaPresets = [
+                    { label: 'ExoPlayer（默认）', value: 'ExoPlayer' },
+                    { label: 'Chrome 电视', value: 'Mozilla/5.0 (Linux; Android 12; Android TV) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36' },
+                    { label: 'Chrome 手机', value: 'Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36' },
+                    { label: 'Safari', value: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15' },
+                ]
+                const uaPreset = ref('ExoPlayer')
 
                 async function refreshDiagnostics() {
                     try {
@@ -252,9 +300,11 @@
                     }
                 }
 
-                async function confirmSettings() {
+                // 推送设置并以对话框反馈结果：成功提示需重启生效，失败显示推送失败
+                async function confirmSettings(mutate) {
                     try {
-                        vant.showLoadingToast({ message: '加载中...', forbidClick: true, duration: 0 })
+                        if (mutate) mutate()
+                        vant.showLoadingToast({ message: '推送中...', forbidClick: true, duration: 0 })
                         await requestApi('/api/settings', {
                             method: "POST",
                             body: JSON.stringify({ ...settings.value, logHistory: undefined }),
@@ -262,17 +312,37 @@
                         })
                         await refreshSettings()
                         vant.closeToast()
+                        pushResult.value = { success: true }
                     } catch (e) {
-                        vant.showFailToast('无法修改设置')
+                        vant.closeToast()
+                        pushResult.value = { success: false }
                         console.error(e)
                         refreshSettings()
                     }
+                }
+
+                function pushIptvSource() {
+                    confirmSettings(() => { settings.value.iptvSourceCachedAt = 0 })
+                }
+
+                function pushEpgXml() {
+                    confirmSettings(() => {
+                        settings.value.epgXmlCachedAt = 0
+                        settings.value.epgCachedHash = 0
+                    })
+                }
+
+                function pushUserAgent() {
+                    confirmSettings(() => {
+                        settings.value.videoPlayerUserAgent = uaPreset.value
+                    })
                 }
                 async function refreshSettings() {
                     try {
                         vant.showLoadingToast({ message: '加载中...', forbidClick: true, duration: 0 })
                         settings.value = await (await requestApi('/api/settings')).json()
                         settings.value.logHistory = settings.value.logHistory.reverse()
+                        uaPreset.value = settings.value.videoPlayerUserAgent || 'ExoPlayer'
                         vant.closeToast()
                     } catch (e) {
                         vant.showFailToast('无法获取设置')
@@ -305,7 +375,13 @@
                     tabActive,
                     settings,
                     diagnostics,
+                    pushResult,
+                    uaPresets,
+                    uaPreset,
                     confirmSettings,
+                    pushIptvSource,
+                    pushEpgXml,
+                    pushUserAgent,
                     uploaderAfterRead,
                     refreshDiagnostics,
                     uploadM3u,
