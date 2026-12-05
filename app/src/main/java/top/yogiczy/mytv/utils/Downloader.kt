@@ -9,36 +9,52 @@ import okhttp3.OkHttpClient
 import okio.BufferedSource
 import okio.ForwardingSource
 import okio.buffer
+import top.yogiczy.mytv.data.utils.Constants
 import java.io.File
 import java.io.FileOutputStream
 
 object Downloader : Loggable() {
     suspend fun downloadTo(url: String, filePath: String, onProgressCb: ((Int) -> Unit)?) =
         withContext(Dispatchers.IO) {
-            log.d("下载文件: $url")
-            val interceptor = Interceptor { chain ->
-                val originalResponse = chain.proceed(chain.request())
-                originalResponse.newBuilder()
-                    .body(DownloadResponseBody(originalResponse, onProgressCb)).build()
+            // 代理链接优先，失败时回退源站直链，避免代理失效导致更新彻底不可用
+            val candidates = mutableListOf(url)
+            if (url.startsWith(Constants.GITHUB_PROXY)) {
+                candidates.add(url.removePrefix(Constants.GITHUB_PROXY))
             }
 
-            val client = OkHttpClient.Builder().addNetworkInterceptor(interceptor).build()
-            val request = okhttp3.Request.Builder().url(url).build()
-
-            try {
-                with(client.newCall(request).execute()) {
-                    if (!isSuccessful) {
-                        throw Exception("下载文件失败: $code")
-                    }
-
-                    val file = File(filePath)
-                    FileOutputStream(file).use { fos -> fos.write(body!!.bytes()) }
+            var lastError: Exception? = null
+            for (candidate in candidates) {
+                try {
+                    downloadOnce(candidate, filePath, onProgressCb)
+                    return@withContext
+                } catch (ex: Exception) {
+                    log.e("下载地址失败: $candidate", ex)
+                    lastError = ex
                 }
-            } catch (ex: Exception) {
-                log.e("下载文件失败", ex)
-                throw Exception("下载文件失败，请检查网络连接", ex)
             }
+            throw Exception("下载文件失败，请检查网络连接", lastError)
         }
+
+    private fun downloadOnce(url: String, filePath: String, onProgressCb: ((Int) -> Unit)?) {
+        log.d("下载文件: $url")
+        val interceptor = Interceptor { chain ->
+            val originalResponse = chain.proceed(chain.request())
+            originalResponse.newBuilder()
+                .body(DownloadResponseBody(originalResponse, onProgressCb)).build()
+        }
+
+        val client = OkHttpClient.Builder().addNetworkInterceptor(interceptor).build()
+        val request = okhttp3.Request.Builder().url(url).build()
+
+        with(client.newCall(request).execute()) {
+            if (!isSuccessful) {
+                throw Exception("下载文件失败: $code")
+            }
+
+            val file = File(filePath)
+            FileOutputStream(file).use { fos -> fos.write(body!!.bytes()) }
+        }
+    }
 
     private class DownloadResponseBody(
         private val originalResponse: okhttp3.Response,

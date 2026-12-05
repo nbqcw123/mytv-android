@@ -1,5 +1,11 @@
 # 更新日志
 
+## [1.5.2] - 2026-12-05
+
+### 变更
+- 在线更新的 APK 下载链接走加速代理 `https://github.20060307.xyz/`，代理失败自动回退源站直链
+- 默认直播源改为 `https://raw.githubusercontent.com/akiralereal/iptv/main/from-the-web/from-the-web.m3u`
+
 ## [1.5.1] - 2026-12-05
 
 ### 变更

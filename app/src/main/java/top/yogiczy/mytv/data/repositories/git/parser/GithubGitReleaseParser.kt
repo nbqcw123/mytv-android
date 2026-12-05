@@ -20,11 +20,13 @@ class GithubGitReleaseParser : GitReleaseParser {
             name.endsWith(".apk", ignoreCase = true)
         } ?: assets.firstOrNull()
 
+        val rawUrl = apkAsset?.jsonObject?.get("browser_download_url")?.jsonPrimitive?.content
+            ?: throw Exception("Release 中没有可下载的 APK 资产")
+
         return GitRelease(
             version = json.getValue("tag_name").jsonPrimitive.content.removePrefix("v"),
-            // 更新文件直接映射到本仓库 Release 资产，不再经过失效的 ghproxy 代理
-            downloadUrl = apkAsset?.jsonObject?.get("browser_download_url")?.jsonPrimitive?.content
-                ?: throw Exception("Release 中没有可下载的 APK 资产"),
+            // APK 下载走加速代理；代理失败时 Downloader 会自动回退到源站直链
+            downloadUrl = Constants.GITHUB_PROXY + rawUrl,
             description = json.getValue("body").jsonPrimitive.content
         )
     }
