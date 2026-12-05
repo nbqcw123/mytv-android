@@ -40,7 +40,12 @@ class Logger private constructor(
 
         private val _history = mutableListOf<HistoryItem>()
         val history: List<HistoryItem>
-            get() = _history
+            get() = _history.toList()
+
+        /** 应用启动时清空历史， TV 日志页与 WebUI 日志页只显示本次启动产生的日志 */
+        fun resetHistory() {
+            _history.clear()
+        }
 
         fun addHistoryItem(item: HistoryItem) {
             _history.add(item)

@@ -154,6 +154,10 @@ private fun LeanbackSettingsEpgSourceHistoryDialog(
 ) {
     val epgXmlUrlHistory = listOf(Constants.EPG_XML_URL) + epgXmlUrlHistoryProvider()
     val currentEpgXmlUrl = currentEpgXmlUrlProvider()
+    fun sourceLabel(url: String): String {
+        val index = epgXmlUrlHistory.indexOf(url)
+        return if (index <= 0) "默认节目单：$url" else "自定义节目单$index：$url"
+    }
 
     if (showDialogProvider()) {
         AlertDialog(
@@ -201,7 +205,7 @@ private fun LeanbackSettingsEpgSourceHistoryDialog(
                             onClick = { },
                             headlineContent = {
                                 androidx.tv.material3.Text(
-                                    text = if (url == Constants.EPG_XML_URL) "默认节目单：$url" else url,
+                                    text = sourceLabel(url),
                                     modifier = Modifier.fillMaxWidth(),
                                 )
                             },

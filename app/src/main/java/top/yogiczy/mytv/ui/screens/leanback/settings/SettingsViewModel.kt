@@ -114,6 +114,14 @@ class LeanbackSettingsViewModel : ViewModel() {
             SP.iptvSourceUrlHistoryList = value
         }
 
+    private var _iptvHybridMode by mutableStateOf(SP.iptvHybridMode)
+    var iptvHybridMode: SP.IptvHybridMode
+        get() = _iptvHybridMode
+        set(value) {
+            _iptvHybridMode = value
+            SP.iptvHybridMode = value
+        }
+
     private var _iptvChannelFavoriteEnable by mutableStateOf(SP.iptvChannelFavoriteEnable)
     var iptvChannelFavoriteEnable: Boolean
         get() = _iptvChannelFavoriteEnable
@@ -289,4 +297,48 @@ class LeanbackSettingsViewModel : ViewModel() {
             _epgCatchupEnable = value
             SP.epgCatchupEnable = value
         }
+
+    /**
+     * 从 SP 重新读取设置。
+     * WebUI 推送设置只改 SP，ViewModel 中的快照不会自动变化，
+     * 进入设置页时同步一次，界面即可直接看到推送后的新值。
+     */
+    fun refreshFromSP() {
+        _appBootLaunch = SP.appBootLaunch
+        _appLastLatestVersion = SP.appLastLatestVersion
+        _appDeviceDisplayType = SP.appDeviceDisplayType
+        _debugShowFps = SP.debugShowFps
+        _debugShowVideoPlayerMetadata = SP.debugShowVideoPlayerMetadata
+        _iptvLastIptvIdx = SP.iptvLastIptvIdx
+        _iptvChannelChangeFlip = SP.iptvChannelChangeFlip
+        _iptvSourceSimplify = SP.iptvSourceSimplify
+        _iptvSourceCacheTime = SP.iptvSourceCacheTime
+        _iptvSourceUrl = SP.iptvSourceUrl
+        _iptvPlayableHostList = SP.iptvPlayableHostList
+        _iptvChannelNoSelectEnable = SP.iptvChannelNoSelectEnable
+        _iptvSourceUrlHistoryList = SP.iptvSourceUrlHistoryList
+        _iptvHybridMode = SP.iptvHybridMode
+        _iptvChannelFavoriteEnable = SP.iptvChannelFavoriteEnable
+        _iptvChannelFavoriteListVisible = SP.iptvChannelFavoriteListVisible
+        _iptvChannelFavoriteList = SP.iptvChannelFavoriteList
+        _epgEnable = SP.epgEnable
+        _epgXmlUrl = SP.epgXmlUrl
+        _epgRefreshTimeThreshold = SP.epgRefreshTimeThreshold
+        _epgXmlUrlHistoryList = SP.epgXmlUrlHistoryList
+        _uiShowEpgProgrammeProgress = SP.uiShowEpgProgrammeProgress
+        _uiUseClassicPanelScreen = SP.uiUseClassicPanelScreen
+        _uiDensityScaleRatio = SP.uiDensityScaleRatio
+        _uiFontScaleRatio = SP.uiFontScaleRatio
+        _uiTimeShowMode = SP.uiTimeShowMode
+        _uiPipMode = SP.uiPipMode
+        _updateForceRemind = SP.updateForceRemind
+        _videoPlayerUserAgent = SP.videoPlayerUserAgent
+        _videoPlayerLoadTimeout = SP.videoPlayerLoadTimeout
+        _videoPlayerAspectRatio = SP.videoPlayerAspectRatio
+        _videoPlayerDecoderMode = SP.videoPlayerDecoderMode
+        _videoPlayerAudioPassthrough = SP.videoPlayerAudioPassthrough
+        _videoPlayerAutoFrameRate = SP.videoPlayerAutoFrameRate
+        _videoPlayerRtspForceTcp = SP.videoPlayerRtspForceTcp
+        _epgCatchupEnable = SP.epgCatchupEnable
+    }
 }

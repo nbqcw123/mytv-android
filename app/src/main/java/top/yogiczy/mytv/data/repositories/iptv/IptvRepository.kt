@@ -10,6 +10,8 @@ import top.yogiczy.mytv.data.entities.IptvGroupList
 import top.yogiczy.mytv.data.entities.IptvList
 import top.yogiczy.mytv.data.repositories.FileCacheRepository
 import top.yogiczy.mytv.data.repositories.iptv.parser.IptvParser
+import top.yogiczy.mytv.data.utils.IptvHybrid
+import top.yogiczy.mytv.ui.utils.SP
 import top.yogiczy.mytv.utils.Logger
 
 /**
@@ -78,6 +80,32 @@ class IptvRepository : FileCacheRepository("iptv.txt") {
     }
 
     /**
+     * 按混合模式给频道附加央视网/央视频网页线路。
+     * 自动：追加到线路末尾（源线路全部失败时才会用到）；
+     * 开启：插到线路最前，优先使用网页版；
+     * 关闭：保持原样。
+     */
+    private fun applyHybridMode(groupList: IptvGroupList): IptvGroupList {
+        val mode = SP.iptvHybridMode
+        if (mode == SP.IptvHybridMode.OFF) return groupList
+
+        return IptvGroupList(groupList.map { group ->
+            group.copy(
+                iptvList = IptvList(group.iptvList.map { iptv ->
+                    val hybridUrls = IptvHybrid
+                        .urlsFor(iptv.channelName.ifBlank { iptv.name })
+                        .filterNot { iptv.urlList.contains(it) }
+                    if (hybridUrls.isEmpty()) iptv
+                    else iptv.copy(
+                        urlList = if (mode == SP.IptvHybridMode.ON) hybridUrls + iptv.urlList
+                        else iptv.urlList + hybridUrls
+                    )
+                })
+            )
+        })
+    }
+
+    /**
      * 获取直播源分组列表
      */
     suspend fun getIptvGroupList(
@@ -95,16 +123,16 @@ class IptvRepository : FileCacheRepository("iptv.txt") {
             log.i("解析直播源完成：${groupList.size}个分组，${groupList.flatMap { it.iptvList }.size}个频道")
 
             if (simplify) {
-                return IptvGroupList(groupList.map { group ->
+                return applyHybridMode(IptvGroupList(groupList.map { group ->
                     IptvGroup(
                         name = group.name, iptvList = IptvList(group.iptvList.filter { iptv ->
                             simplifyTest(group, iptv)
                         })
                     )
-                }.filter { it.iptvList.isNotEmpty() })
+                }.filter { it.iptvList.isNotEmpty() }))
             }
 
-            return groupList
+            return applyHybridMode(groupList)
         } catch (ex: Exception) {
             log.e("获取直播源失败", ex)
             throw Exception(ex)

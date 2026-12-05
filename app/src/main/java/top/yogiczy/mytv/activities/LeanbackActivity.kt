@@ -21,6 +21,7 @@ import top.yogiczy.mytv.ui.screens.leanback.toast.LeanbackToastState
 import top.yogiczy.mytv.ui.theme.LeanbackTheme
 import top.yogiczy.mytv.ui.utils.HttpServer
 import top.yogiczy.mytv.ui.utils.SP
+import top.yogiczy.mytv.utils.Logger
 import kotlin.system.exitProcess
 
 class LeanbackActivity : ComponentActivity() {
@@ -38,6 +39,7 @@ class LeanbackActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Logger.resetHistory()
         enableEdgeToEdge()
         setContent {
             // 隐藏状态栏、导航栏

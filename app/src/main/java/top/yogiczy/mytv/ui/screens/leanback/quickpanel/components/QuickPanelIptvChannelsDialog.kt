@@ -19,6 +19,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -27,14 +28,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
 import androidx.tv.foundation.lazy.list.TvLazyColumn
 import androidx.tv.foundation.lazy.list.itemsIndexed
 import androidx.tv.foundation.lazy.list.rememberTvLazyListState
@@ -73,6 +75,12 @@ fun LeanbackQuickPanelIptvChannelsDialog(
                 dismissOnBackPress = true,
             ),
         ) {
+            // 取消 Dialog 默认的背景压暗，切换线路时画面保持原样
+            val dialogWindowProvider = LocalView.current.parent as? DialogWindowProvider
+            SideEffect {
+                dialogWindowProvider?.window?.setDimAmount(0f)
+            }
+
             Box(
                 modifier = modifier
                     .fillMaxSize()
@@ -81,7 +89,6 @@ fun LeanbackQuickPanelIptvChannelsDialog(
             ) {
                 Column(
                     modifier = Modifier
-                        .alpha(0.5f)
                         .background(
                             color = MaterialTheme.colorScheme.surface,
                             shape = MaterialTheme.shapes.medium,
@@ -235,6 +242,7 @@ private fun rememberIptvUrlDelay(url: String): Long {
     var hasError by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
+        if (url.startsWith("webview://")) return@LaunchedEffect
         withContext(Dispatchers.IO) {
             val client = OkHttpClient()
             val request = Request.Builder().url(url).build()

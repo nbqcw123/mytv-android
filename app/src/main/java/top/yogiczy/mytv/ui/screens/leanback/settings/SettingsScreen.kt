@@ -21,6 +21,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import top.yogiczy.mytv.ui.rememberLeanbackChildPadding
 import top.yogiczy.mytv.ui.screens.leanback.settings.components.LeanbackSettingsCategoryContent
 import top.yogiczy.mytv.ui.screens.leanback.settings.components.LeanbackSettingsCategoryList
@@ -32,7 +33,10 @@ fun LeanbackSettingsScreen(
 ) {
     val childPadding = rememberLeanbackChildPadding()
     val focusRequester = remember { FocusRequester() }
+    val settingsViewModel: LeanbackSettingsViewModel = viewModel()
     LaunchedEffect(Unit) {
+        // WebUI 推送后回到 TV 设置页，立即同步最新设置值
+        settingsViewModel.refreshFromSP()
         focusRequester.requestFocus()
     }
 

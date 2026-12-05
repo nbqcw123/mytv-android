@@ -12,10 +12,12 @@ import androidx.compose.material3.Text
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import top.yogiczy.mytv.ui.theme.MobileTheme
+import top.yogiczy.mytv.utils.Logger
 
 class MobileActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Logger.resetHistory()
         enableEdgeToEdge()
         setContent {
             MobileTheme {

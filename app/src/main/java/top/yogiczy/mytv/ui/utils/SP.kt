@@ -75,6 +75,7 @@ object SP {
     private const val K_IPTV_SOURCE_CACHE_TIME = "IPTV_SOURCE_CACHE_TIME"
     private const val K_IPTV_PLAYABLE_HOST_LIST = "IPTV_PLAYABLE_HOST_LIST"
     private const val K_IPTV_SOURCE_URL_HISTORY_LIST = "IPTV_SOURCE_URL_HISTORY_LIST"
+    private const val K_IPTV_HYBRID_MODE = "IPTV_HYBRID_MODE"
     private const val K_IPTV_CHANNEL_NO_SELECT_ENABLE = "IPTV_CHANNEL_NO_SELECT_ENABLE"
     private const val K_IPTV_CHANNEL_FAVORITE_ENABLE = "IPTV_CHANNEL_FAVORITE_ENABLE"
     private const val K_IPTV_CHANNEL_FAVORITE_LIST_VISIBLE = "IPTV_CHANNEL_FAVORITE_LIST_VISIBLE"
@@ -117,6 +118,11 @@ object SP {
     var iptvSourceCacheTime: Long by longPref(K_IPTV_SOURCE_CACHE_TIME, Constants.IPTV_SOURCE_CACHE_TIME)
     var iptvPlayableHostList: Set<String> by stringSetPref(K_IPTV_PLAYABLE_HOST_LIST, emptySet())
     var iptvSourceUrlHistoryList: Set<String> by stringSetPref(K_IPTV_SOURCE_URL_HISTORY_LIST, emptySet())
+    var iptvHybridMode: IptvHybridMode
+        get() = enumValues<IptvHybridMode>()
+            .firstOrNull { it.value == sp.getInt(K_IPTV_HYBRID_MODE, IptvHybridMode.AUTO.value) }
+            ?: IptvHybridMode.AUTO
+        set(value) = sp.edit().putInt(K_IPTV_HYBRID_MODE, value.value).apply()
     var iptvChannelNoSelectEnable: Boolean by boolPref(K_IPTV_CHANNEL_NO_SELECT_ENABLE, true)
     var iptvChannelFavoriteEnable: Boolean by boolPref(K_IPTV_CHANNEL_FAVORITE_ENABLE, true)
     var iptvChannelFavoriteListVisible: Boolean by boolPref(K_IPTV_CHANNEL_FAVORITE_LIST_VISIBLE, false)
@@ -174,5 +180,12 @@ object SP {
 
     enum class VideoPlayerDecoderMode(override val value: Int) : EnumWithValue {
         AUTO(0), HARDWARE(1), SOFTWARE(2);
+    }
+
+    /** 混合模式：是否调用央视网/央视频网页版线路 */
+    enum class IptvHybridMode(override val value: Int, val label: String) : EnumWithValue {
+        OFF(0, "关闭"),
+        AUTO(1, "自动"),
+        ON(2, "开启"),
     }
 }

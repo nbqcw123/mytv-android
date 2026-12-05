@@ -149,11 +149,18 @@ object HttpServer : Loggable() {
 
         if (SP.iptvSourceUrl != iptvSourceUrl) {
             SP.iptvSourceUrl = iptvSourceUrl
+            // 记录到历史，推送成功后 TV 端「历史直播源」可直接看到带编号的自定义源
+            if (iptvSourceUrl.isNotBlank() && iptvSourceUrl != Constants.IPTV_SOURCE_URL) {
+                SP.iptvSourceUrlHistoryList = SP.iptvSourceUrlHistoryList + iptvSourceUrl
+            }
             IptvRepository().clearCache()
         }
 
         if (SP.epgXmlUrl != epgXmlUrl) {
             SP.epgXmlUrl = epgXmlUrl
+            if (epgXmlUrl.isNotBlank() && epgXmlUrl != Constants.EPG_XML_URL) {
+                SP.epgXmlUrlHistoryList = SP.epgXmlUrlHistoryList + epgXmlUrl
+            }
             EpgRepository().clearCache()
         }
 

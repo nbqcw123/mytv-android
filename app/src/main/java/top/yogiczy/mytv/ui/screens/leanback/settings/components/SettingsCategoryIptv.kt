@@ -105,6 +105,26 @@ fun LeanbackSettingsCategoryIptv(
         }
 
         item {
+            val mode = settingsViewModel.iptvHybridMode
+            LeanbackSettingsCategoryListItem(
+                headlineContent = "混合模式",
+                supportingContent = when (mode) {
+                    SP.IptvHybridMode.OFF -> "仅播放直播源线路，不调用网页版"
+                    SP.IptvHybridMode.AUTO -> "直播源线路不可用时，自动尝试央视网/央视频网页版"
+                    SP.IptvHybridMode.ON -> "优先调用央视网/央视频网页版，失败再用直播源线路"
+                },
+                trailingContent = mode.label,
+                onSelected = {
+                    settingsViewModel.iptvHybridMode = when (mode) {
+                        SP.IptvHybridMode.OFF -> SP.IptvHybridMode.AUTO
+                        SP.IptvHybridMode.AUTO -> SP.IptvHybridMode.ON
+                        SP.IptvHybridMode.ON -> SP.IptvHybridMode.OFF
+                    }
+                },
+            )
+        }
+
+        item {
             LeanbackSettingsCategoryListItem(
                 headlineContent = "直播源缓存时间",
                 supportingContent = "短按增加1小时，长按设为0小时",
@@ -176,6 +196,10 @@ private fun LeanbackSettingsIptvSourceHistoryDialog(
 ) {
     val iptvSourceHistory = listOf(Constants.IPTV_SOURCE_URL) + iptvSourceHistoryProvider()
     val currentIptvSource = currentIptvSourceProvider()
+    fun sourceLabel(source: String): String {
+        val index = iptvSourceHistory.indexOf(source)
+        return if (index <= 0) "默认直播源：$source" else "自定义直播源$index：$source"
+    }
 
     if (showDialogProvider()) {
         AlertDialog(
@@ -223,7 +247,7 @@ private fun LeanbackSettingsIptvSourceHistoryDialog(
                             onClick = { },
                             headlineContent = {
                                 androidx.tv.material3.Text(
-                                    text = if (source == Constants.IPTV_SOURCE_URL) "默认直播源：$source" else source,
+                                    text = sourceLabel(source),
                                     modifier = Modifier.fillMaxWidth(),
                                 )
                             },

@@ -18,23 +18,34 @@ fun LeanbackVideoScreen(
     modifier: Modifier = Modifier,
     state: LeanbackVideoPlayerState = rememberLeanbackVideoPlayerState(),
     showMetadataProvider: () -> Boolean = { false },
+    urlProvider: () -> String = { "" },
 ) {
     val context = LocalContext.current
     val childPadding = rememberLeanbackChildPadding()
+    val currentUrl = urlProvider()
 
     Box(modifier = modifier.fillMaxSize()) {
-        AndroidView(
-            modifier = Modifier
-                .align(Alignment.Center)
-                .aspectRatio(state.aspectRatio),
-            factory = {
-                // PlayerView 切换视频时黑屏闪烁，使用 SurfaceView 代替
-                SurfaceView(context)
-            },
-            update = { surfaceView ->
-                state.setVideoSurfaceView(surfaceView)
-            },
-        )
+        if (currentUrl.startsWith("webview://")) {
+            LeanbackHybridWebView(
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .aspectRatio(state.aspectRatio),
+                url = currentUrl,
+            )
+        } else {
+            AndroidView(
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .aspectRatio(state.aspectRatio),
+                factory = {
+                    // PlayerView 切换视频时黑屏闪烁，使用 SurfaceView 代替
+                    SurfaceView(context)
+                },
+                update = { surfaceView ->
+                    state.setVideoSurfaceView(surfaceView)
+                },
+            )
+        }
 
         LeanbackVideoPlayerErrorScreen(
             errorProvider = { state.error },

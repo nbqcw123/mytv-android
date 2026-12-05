@@ -142,7 +142,13 @@ class LeanbackMainContentState(
         val url = iptv.urlList[_currentIptvUrlIdx]
         log.d("播放${iptv.name}（${_currentIptvUrlIdx + 1}/${_currentIptv.urlList.size}）: $url")
 
-        videoPlayerState.prepare(url)
+        if (url.startsWith("webview://")) {
+            // 网页版线路交给 WebView 播放，不再交给 Media3，避免产生误报错误
+            videoPlayerState.error = null
+            videoPlayerState.pause()
+        } else {
+            videoPlayerState.prepare(url)
+        }
     }
 
     fun changeCurrentIptvToPrev() {
