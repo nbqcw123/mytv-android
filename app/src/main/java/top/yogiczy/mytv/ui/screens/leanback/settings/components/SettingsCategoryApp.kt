@@ -6,13 +6,17 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Switch
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.tv.foundation.lazy.list.TvLazyColumn
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import top.yogiczy.mytv.ui.screens.leanback.settings.LeanbackSettingsViewModel
+import top.yogiczy.mytv.ui.screens.leanback.toast.LeanbackToastState
 import top.yogiczy.mytv.ui.screens.leanback.update.LeanBackUpdateViewModel
 import top.yogiczy.mytv.ui.theme.LeanbackTheme
 import top.yogiczy.mytv.ui.utils.SP
@@ -63,13 +67,26 @@ fun LeanbackSettingsCategoryApp(
         }
 
         item {
+            val context = LocalContext.current
+            val coroutineScope = rememberCoroutineScope()
+
             LeanbackSettingsCategoryListItem(
                 headlineContent = "应用更新",
                 supportingContent = "最新版本：v${updateViewModel.latestRelease.version}",
                 trailingContent = if (updateViewModel.isUpdateAvailable) "发现新版本" else "无更新",
                 onSelected = {
-                    if (updateViewModel.isUpdateAvailable)
-                        updateViewModel.showDialog = true
+                    coroutineScope.launch(Dispatchers.IO) {
+                        val versionName = context.packageManager.getPackageInfo(
+                            context.packageName, 0
+                        ).versionName
+                        updateViewModel.checkUpdate(versionName)
+
+                        if (updateViewModel.isUpdateAvailable) {
+                            updateViewModel.showDialog = true
+                        } else {
+                            LeanbackToastState.I.showToast("已是最新版本")
+                        }
+                    }
                 },
             )
         }

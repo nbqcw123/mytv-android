@@ -71,7 +71,6 @@ fun LeanbackQuickPanelScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background.copy(alpha = 0.5f))
             .focusRequester(focusRequester)
             .handleLeanbackUserAction { autoCloseState.active() }
             .pointerInput(Unit) { detectTapGestures(onTap = { onClose() }) },
@@ -84,8 +83,10 @@ fun LeanbackQuickPanelScreen(
             modifier = Modifier
                 .align(Alignment.BottomStart)
                 .fillMaxWidth()
+                .background(MaterialTheme.colorScheme.background.copy(alpha = 0.6f))
                 .padding(
                     start = childPadding.start,
+                    end = childPadding.end,
                     bottom = childPadding.bottom,
                     top = 20.dp,
                 ),

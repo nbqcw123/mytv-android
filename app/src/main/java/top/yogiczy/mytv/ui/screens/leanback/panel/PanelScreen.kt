@@ -73,7 +73,6 @@ fun LeanbackPanelScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background.copy(alpha = 0.5f))
             .pointerInput(Unit) { detectTapGestures(onTap = { onClose() }) },
     ) {
         LeanbackPanelScreenTopRight(
@@ -154,7 +153,10 @@ private fun LeanbackPanelScreenBottom(
 
     Box(modifier = modifier.fillMaxSize()) {
         Column(
-            modifier = Modifier.align(Alignment.BottomStart),
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .background(MaterialTheme.colorScheme.background.copy(alpha = 0.6f))
+                .padding(bottom = childPadding.bottom, top = 20.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
             LeanbackPanelIptvInfo(

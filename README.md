@@ -8,8 +8,8 @@
 
 </div>
     <p>使用Android原生开发的电视直播软件</p>
-    <p><b>v1.5.4</b></p>
-    <p>本地增强版：新增 DASH、节目回看、AFR、解码策略、卡死自愈与 WebUI 诊断面板；安装名「IPTV直播」；更新显示下载进度，扫码弹窗显示设置地址；详见 CHANGELOG.md</p>
+    <p><b>v1.5.5</b></p>
+    <p>本地增强版：新增 DASH、节目回看、AFR、解码策略、卡死自愈与 WebUI 诊断面板；安装名「IPTV直播」；更新主动检查、面板不再全屏变暗；详见 CHANGELOG.md</p>
     <p>基于 <a href="https://github.com/yaoxieyoulei/mytv-android">yaoxieyoulei/mytv-android</a> 修改</p>
     <p>原始项目致谢：<a href="https://github.com/lizongying/my-tv">my-tv</a> · <a href="https://github.com/zhumeng11/IPTV">IPV6直播源</a> · <a href="https://github.com/fanmingming/live">live</a></p>
 
