@@ -2,13 +2,18 @@ package top.yogiczy.mytv.ui.screens.leanback.quickpanel.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,11 +27,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.tv.foundation.lazy.list.TvLazyColumn
 import androidx.tv.foundation.lazy.list.itemsIndexed
 import androidx.tv.foundation.lazy.list.rememberTvLazyListState
@@ -57,51 +65,86 @@ fun LeanbackQuickPanelIptvChannelsDialog(
     val iptvUrlIdx = iptvUrlIdxProvider()
 
     if (showDialogProvider()) {
-        AlertDialog(
-            modifier = modifier,
+        Dialog(
             onDismissRequest = onDismissRequest,
-            confirmButton = { Text(text = "短按切换线路") },
-            title = { Text(text = iptv.name) },
-            text = {
-                var hasFocused by remember { mutableStateOf(false) }
-
-                val listState = rememberTvLazyListState(max(0, iptvUrlIdx - 2))
-
-                LaunchedEffect(listState) {
-                    snapshotFlow { listState.isScrollInProgress }
-                        .distinctUntilChanged()
-                        .collect { _ -> onUserAction() }
-                }
-
-                TvLazyColumn(
-                    state = listState,
-                    contentPadding = PaddingValues(vertical = 4.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    itemsIndexed(iptv.urlList) { index, url ->
-                        val focusRequester = remember { FocusRequester() }
-
-                        LaunchedEffect(Unit) {
-                            if (index == iptvUrlIdx && !hasFocused) {
-                                hasFocused = true
-                                focusRequester.requestFocus()
-                            }
-                        }
-
-                        LeanbackQuickPanelIptvChannelItem(
-                            url = url,
-                            urlIndex = index,
-                            isSelected = index == iptvUrlIdx,
-                            focusRequester = focusRequester,
-                            onSelect = {
-                                onDismissRequest()
-                                onIptvUrlIdxChange(index)
-                            },
+            properties = DialogProperties(
+                usePlatformDefaultWidth = false,
+                dismissOnClickOutside = true,
+                dismissOnBackPress = true,
+            ),
+        ) {
+            Box(
+                modifier = modifier
+                    .fillMaxSize()
+                    .padding(vertical = 48.dp, horizontal = 48.dp),
+                contentAlignment = Alignment.CenterEnd,
+            ) {
+                Column(
+                    modifier = Modifier
+                        .alpha(0.5f)
+                        .background(
+                            color = MaterialTheme.colorScheme.surface,
+                            shape = MaterialTheme.shapes.medium,
                         )
+                        .width(400.dp)
+                        .height(480.dp)
+                        .padding(16.dp),
+                ) {
+                    Text(
+                        text = iptv.name,
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    var hasFocused by remember { mutableStateOf(false) }
+
+                    val listState = rememberTvLazyListState(max(0, iptvUrlIdx - 2))
+
+                    LaunchedEffect(listState) {
+                        snapshotFlow { listState.isScrollInProgress }
+                            .distinctUntilChanged()
+                            .collect { _ -> onUserAction() }
                     }
+
+                    TvLazyColumn(
+                        modifier = Modifier.weight(1f),
+                        state = listState,
+                        contentPadding = PaddingValues(vertical = 4.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        itemsIndexed(iptv.urlList) { index, url ->
+                            val focusRequester = remember { FocusRequester() }
+
+                            LaunchedEffect(Unit) {
+                                if (index == iptvUrlIdx && !hasFocused) {
+                                    hasFocused = true
+                                    focusRequester.requestFocus()
+                                }
+                            }
+
+                            LeanbackQuickPanelIptvChannelItem(
+                                url = url,
+                                urlIndex = index,
+                                isSelected = index == iptvUrlIdx,
+                                focusRequester = focusRequester,
+                                onSelect = {
+                                    onDismissRequest()
+                                    onIptvUrlIdxChange(index)
+                                },
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    Text(
+                        text = "短按切换线路",
+                        style = MaterialTheme.typography.labelMedium,
+                    )
                 }
-            },
-        )
+            }
+        }
     }
 }
 

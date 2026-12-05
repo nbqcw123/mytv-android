@@ -3,18 +3,55 @@ package top.yogiczy.mytv.ui.screens.leanback.settings.components
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.tv.foundation.lazy.list.TvLazyColumn
+import androidx.tv.foundation.lazy.list.TvLazyListState
+import androidx.tv.foundation.lazy.list.items
+import top.yogiczy.mytv.data.utils.Constants
+import top.yogiczy.mytv.ui.screens.leanback.components.LeanbackQrcodeDialog
 import top.yogiczy.mytv.ui.screens.leanback.settings.LeanbackSettingsViewModel
 import top.yogiczy.mytv.ui.theme.LeanbackTheme
+import top.yogiczy.mytv.ui.utils.HttpServer
 import top.yogiczy.mytv.ui.utils.SP
+import top.yogiczy.mytv.ui.utils.handleLeanbackKeyEvents
 import top.yogiczy.mytv.utils.humanizeMs
 import kotlin.math.max
+
+private data class UserAgentPreset(val label: String, val value: String)
+
+private val USER_AGENT_PRESETS = listOf(
+    UserAgentPreset("ExoPlayer（默认）", Constants.VIDEO_PLAYER_USER_AGENT),
+    UserAgentPreset(
+        "Chrome 电视",
+        "Mozilla/5.0 (Linux; Android 12; Android TV) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36",
+    ),
+    UserAgentPreset(
+        "Chrome 手机",
+        "Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36",
+    ),
+    UserAgentPreset(
+        "Safari",
+        "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15",
+    ),
+)
 
 @Composable
 fun LeanbackSettingsCategoryVideoPlayer(
@@ -116,12 +153,114 @@ fun LeanbackSettingsCategoryVideoPlayer(
         }
 
         item {
+            var showDialog by remember { mutableStateOf(false) }
+
             LeanbackSettingsCategoryListItem(
                 headlineContent = "播放器自定义UA",
                 supportingContent = settingsViewModel.videoPlayerUserAgent,
-                remoteConfig = true,
+                trailingContent = "选择",
+                onSelected = { showDialog = true },
+            )
+
+            LeanbackSettingsUserAgentDialog(
+                showDialogProvider = { showDialog },
+                onDismissRequest = { showDialog = false },
+                currentUserAgentProvider = { settingsViewModel.videoPlayerUserAgent },
+                onSelected = { settingsViewModel.videoPlayerUserAgent = it },
             )
         }
+    }
+}
+
+@Composable
+private fun LeanbackSettingsUserAgentDialog(
+    modifier: Modifier = Modifier,
+    showDialogProvider: () -> Boolean = { false },
+    onDismissRequest: () -> Unit = {},
+    currentUserAgentProvider: () -> String = { Constants.VIDEO_PLAYER_USER_AGENT },
+    onSelected: (String) -> Unit = {},
+) {
+    val currentUserAgent = currentUserAgentProvider()
+    val options = USER_AGENT_PRESETS + UserAgentPreset("自定义（扫码网页设置）", "")
+
+    if (showDialogProvider()) {
+        AlertDialog(
+            modifier = modifier,
+            properties = DialogProperties(usePlatformDefaultWidth = false),
+            onDismissRequest = onDismissRequest,
+            confirmButton = { Text(text = "短按选择；自定义请扫码设置") },
+            title = { Text("播放器 UA") },
+            text = {
+                var hasFocused by remember { mutableStateOf(false) }
+                var showQrcodeDialog by remember { mutableStateOf(false) }
+
+                TvLazyColumn(
+                    state = TvLazyListState(
+                        max(0, options.indexOfFirst { it.value == currentUserAgent } - 2),
+                    ),
+                    contentPadding = PaddingValues(vertical = 4.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    items(options) { option ->
+                        val focusRequester = remember { FocusRequester() }
+                        var isFocused by remember { mutableStateOf(false) }
+
+                        LaunchedEffect(Unit) {
+                            if (option.value == currentUserAgent && !hasFocused) {
+                                hasFocused = true
+                                focusRequester.requestFocus()
+                            }
+                        }
+
+                        androidx.tv.material3.ListItem(
+                            modifier = Modifier
+                                .focusRequester(focusRequester)
+                                .onFocusChanged { isFocused = it.isFocused || it.hasFocus }
+                                .handleLeanbackKeyEvents(
+                                    onSelect = {
+                                        if (isFocused) {
+                                            if (option.value.isEmpty()) {
+                                                showQrcodeDialog = true
+                                            } else {
+                                                onDismissRequest()
+                                                onSelected(option.value)
+                                            }
+                                        } else focusRequester.requestFocus()
+                                    },
+                                ),
+                            selected = option.value == currentUserAgent,
+                            onClick = {},
+                            headlineContent = {
+                                androidx.tv.material3.Text(text = option.label)
+                            },
+                            supportingContent = {
+                                if (option.value.isNotEmpty()) {
+                                    androidx.tv.material3.Text(
+                                        text = option.value,
+                                        maxLines = if (isFocused) Int.MAX_VALUE else 1,
+                                    )
+                                }
+                            },
+                            trailingContent = {
+                                if (option.value == currentUserAgent) {
+                                    androidx.tv.material3.Icon(
+                                        Icons.Default.CheckCircle,
+                                        contentDescription = "checked",
+                                    )
+                                }
+                            },
+                        )
+                    }
+                }
+
+                LeanbackQrcodeDialog(
+                    text = HttpServer.serverUrl,
+                    description = "扫码前往设置页面自定义 UA",
+                    showDialogProvider = { showQrcodeDialog },
+                    onDismissRequest = { showQrcodeDialog = false },
+                )
+            },
+        )
     }
 }
 

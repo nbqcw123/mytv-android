@@ -100,12 +100,10 @@ fun LeanbackSettingsCategoryEpg(
             var showDialog by remember { mutableStateOf(false) }
 
             LeanbackSettingsCategoryListItem(
-                headlineContent = "自定义节目单",
-                supportingContent = if (settingsViewModel.epgXmlUrl != Constants.EPG_XML_URL)
-                    settingsViewModel.epgXmlUrl else null,
-                trailingContent = if (settingsViewModel.epgXmlUrl != Constants.EPG_XML_URL) "已启用" else "未启用",
+                headlineContent = "节目单",
+                supportingContent = settingsViewModel.epgXmlUrl,
+                trailingContent = if (settingsViewModel.epgXmlUrl != Constants.EPG_XML_URL) "已启用" else "默认",
                 onSelected = { showDialog = true },
-                remoteConfig = true,
             )
 
             LeanbackSettingsEpgSourceHistoryDialog(
