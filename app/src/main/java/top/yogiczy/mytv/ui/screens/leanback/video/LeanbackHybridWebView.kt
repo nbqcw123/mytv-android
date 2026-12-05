@@ -1,7 +1,7 @@
 package top.yogiczy.mytv.ui.screens.leanback.video
 
 import android.annotation.SuppressLint
-import android.graphics.Color
+import android.graphics.Color as AndroidColor
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -10,7 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.viewinterop.AndroidView
 
 /**
@@ -36,7 +36,7 @@ fun LeanbackHybridWebView(
         modifier = modifier.background(Color.Black),
         factory = { context ->
             WebView(context).apply {
-                setBackgroundColor(Color.Black.toArgb())
+                setBackgroundColor(AndroidColor.BLACK)
                 settings.javaScriptEnabled = true
                 settings.domStorageEnabled = true
                 settings.databaseEnabled = true
