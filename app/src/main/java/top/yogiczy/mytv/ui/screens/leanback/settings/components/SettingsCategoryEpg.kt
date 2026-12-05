@@ -241,6 +241,7 @@ private fun LeanbackSettingsEpgSourceHistoryDialog(
                         LeanbackQrcodeDialog(
                             text = HttpServer.serverUrl,
                             description = "扫码前往设置页面",
+                            showUrl = true,
                             showDialogProvider = { showDialog },
                             onDismissRequest = { showDialog = false },
                         )

@@ -52,9 +52,11 @@ class LeanBackUpdateViewModel : ViewModel() {
 
         _isUpdating = true
         _updateDownloaded = false
+        // 点击更新后立即显示进度，而不是先弹「更新中」
         LeanbackToastState.I.showToast(
-            "开始下载更新",
+            "正在下载更新: 0%",
             LeanbackToastProperty.Duration.Custom(10_000),
+            "downloadProcess",
         )
 
         try {
