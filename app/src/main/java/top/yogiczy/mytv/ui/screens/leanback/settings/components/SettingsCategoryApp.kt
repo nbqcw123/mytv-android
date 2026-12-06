@@ -72,8 +72,12 @@ fun LeanbackSettingsCategoryApp(
 
             LeanbackSettingsCategoryListItem(
                 headlineContent = "应用更新",
-                supportingContent = "最新版本：v${updateViewModel.latestRelease.version}",
-                trailingContent = if (updateViewModel.isUpdateAvailable) "发现新版本" else "无更新",
+                supportingContent = if (updateViewModel.checkFailed) "检测失败，请检查网络" else "最新版本：v${updateViewModel.latestRelease.version}",
+                trailingContent = when {
+                    updateViewModel.checkFailed -> "检测失败"
+                    updateViewModel.isUpdateAvailable -> "发现新版本"
+                    else -> "无更新"
+                },
                 onSelected = {
                     coroutineScope.launch(Dispatchers.IO) {
                         val versionName = context.packageManager.getPackageInfo(
@@ -81,10 +85,10 @@ fun LeanbackSettingsCategoryApp(
                         ).versionName
                         updateViewModel.checkUpdate(versionName)
 
-                        if (updateViewModel.isUpdateAvailable) {
-                            updateViewModel.showDialog = true
-                        } else {
-                            LeanbackToastState.I.showToast("已是最新版本")
+                        when {
+                            updateViewModel.checkFailed -> LeanbackToastState.I.showToast("检测更新失败，请检查网络")
+                            updateViewModel.isUpdateAvailable -> updateViewModel.showDialog = true
+                            else -> LeanbackToastState.I.showToast("已是最新版本")
                         }
                     }
                 },

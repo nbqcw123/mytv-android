@@ -36,10 +36,20 @@ object Constants {
     const val EPG_REFRESH_TIME_THRESHOLD = 2 // 不到2点不刷新
 
     /**
-     * Git最新版本信息
+     * Git最新版本信息（主源：GitHub API）
      */
     const val GIT_RELEASE_LATEST_URL =
         "https://api.github.com/repos/nbqcw123/mytv-android/releases/latest"
+
+    /**
+     * 版本检测候选源。TV 端经常无法直连 api.github.com（超时或被限流），
+     * 因此依次尝试多个源，任一成功即返回；jsdelivr 静态文件在国内最稳定。
+     */
+    val GIT_RELEASE_LATEST_URLS = listOf(
+        GIT_RELEASE_LATEST_URL,
+        "https://gh-proxy.com/https://api.github.com/repos/nbqcw123/mytv-android/releases/latest",
+        "https://cdn.jsdelivr.net/gh/nbqcw123/mytv-android@main/version.json",
+    )
 
     /**
      * GitHub加速代理地址

@@ -23,6 +23,9 @@ class LeanBackUpdateViewModel : ViewModel() {
     private var _isUpdateAvailable by mutableStateOf(false)
     val isUpdateAvailable get() = _isUpdateAvailable
 
+    private var _checkFailed by mutableStateOf(false)
+    val checkFailed get() = _checkFailed
+
     private var _updateDownloaded by mutableStateOf(false)
     val updateDownloaded get() = _updateDownloaded
 
@@ -37,9 +40,11 @@ class LeanBackUpdateViewModel : ViewModel() {
 
         try {
             _isChecking = true
+            _checkFailed = false
             _latestRelease = GitRepository().latestRelease(Constants.GIT_RELEASE_LATEST_URL)
             _isUpdateAvailable = _latestRelease.version.compareVersion(currentVersion) > 0
         } catch (e: Exception) {
+            _checkFailed = true
             log.e("检查更新失败", e)
         } finally {
             _isChecking = false

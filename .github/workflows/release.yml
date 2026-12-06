@@ -108,3 +108,37 @@ jobs:
           omitPrereleaseDuringUpdate: true
           allowUpdates: true
           artifacts: artifacts/*
+
+      # 生成静态版本文件供 jsdelivr 回退检测（TV 端无法直连 api.github.com 时兜底）
+      - name: 更新静态版本文件
+        continue-on-error: true
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -e
+          APK_NAME=$(basename "$(ls app/build/outputs/apk/release/*.apk | head -1)")
+          TMP_JSON=$(mktemp)
+          cat > "$TMP_JSON" <<EOF
+          {
+            "tag_name": "v${VERSION}",
+            "body": "",
+            "assets": [
+              {
+                "name": "${APK_NAME}",
+                "browser_download_url": "https://github.com/nbqcw123/mytv-android/releases/download/v${VERSION}/${APK_NAME}"
+              }
+            ]
+          }
+          EOF
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git fetch origin main
+          git checkout -B version-file origin/main
+          cp "$TMP_JSON" version.json
+          git add version.json
+          if git diff --cached --quiet; then
+            echo "version.json 无变化"
+          else
+            git commit -m "chore: update version.json to ${VERSION}"
+            git push origin version-file:main
+          fi
