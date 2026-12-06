@@ -12,8 +12,14 @@ import okio.buffer
 import top.yogiczy.mytv.data.utils.Constants
 import java.io.File
 import java.io.FileOutputStream
+import java.util.concurrent.TimeUnit
 
 object Downloader : Loggable() {
+    // 下载超时：代理链路常不可达，短连接超时让失败快速回退源站；读取超时给慢网留足时间
+    private const val CONNECT_TIMEOUT_MS = 8_000L
+    private const val READ_TIMEOUT_MS = 30_000L
+    private const val WRITE_TIMEOUT_MS = 30_000L
+
     suspend fun downloadTo(url: String, filePath: String, onProgressCb: ((Int) -> Unit)?) =
         withContext(Dispatchers.IO) {
             // 代理链接优先，失败时回退源站直链，避免代理失效导致更新彻底不可用
@@ -43,7 +49,12 @@ object Downloader : Loggable() {
                 .body(DownloadResponseBody(originalResponse, onProgressCb)).build()
         }
 
-        val client = OkHttpClient.Builder().addNetworkInterceptor(interceptor).build()
+        val client = OkHttpClient.Builder()
+            .connectTimeout(CONNECT_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+            .readTimeout(READ_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+            .writeTimeout(WRITE_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+            .addNetworkInterceptor(interceptor)
+            .build()
         val request = okhttp3.Request.Builder().url(url).build()
 
         with(client.newCall(request).execute()) {
@@ -70,10 +81,15 @@ object Downloader : Loggable() {
 
                 override fun read(sink: okio.Buffer, byteCount: Long): Long {
                     val bytesRead = super.read(sink, byteCount)
-                    totalBytesRead += if (bytesRead != -1L) bytesRead else 0
-                    val progress = (totalBytesRead * 100 / contentLength()).toInt()
-                    CoroutineScope(Dispatchers.IO).launch {
-                        onProgressCb?.invoke(progress)
+                    if (bytesRead == -1L) return -1L
+                    totalBytesRead += bytesRead
+                    // contentLength 可能返回 -1（分块传输），避免算出负数进度
+                    val length = contentLength()
+                    if (length > 0) {
+                        val progress = (totalBytesRead * 100 / length).toInt().coerceIn(0, 100)
+                        CoroutineScope(Dispatchers.IO).launch {
+                            onProgressCb?.invoke(progress)
+                        }
                     }
                     return bytesRead
                 }

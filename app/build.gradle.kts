@@ -22,8 +22,8 @@ android {
         applicationId = "top.yogiczy.mytv"
         minSdk = 21
         targetSdk = 34
-        versionCode = 11
-        versionName = "1.5.8"
+        versionCode = 12
+        versionName = "1.5.9"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -64,13 +64,17 @@ android {
     }
     signingConfigs {
         create("release") {
+            // 固定签名：仓库内 app/keystore.jks（PKCS12），保证所有版本签名一致，可覆盖安装
             storeFile =
                 file(System.getenv("KEYSTORE") ?: keystoreProperties["storeFile"] ?: "keystore.jks")
+            storeType = "PKCS12"
             storePassword = System.getenv("KEYSTORE_PASSWORD")
-                ?: keystoreProperties.getProperty("storePassword")
+                ?: keystoreProperties.getProperty("storePassword") ?: "mytv-release"
             keyAlias = System.getenv("KEY_ALIAS") ?: keystoreProperties.getProperty("keyAlias")
+                ?: "mytv"
             keyPassword =
                 System.getenv("KEY_PASSWORD") ?: keystoreProperties.getProperty("keyPassword")
+                    ?: "mytv-release"
         }
     }
     buildTypes {
