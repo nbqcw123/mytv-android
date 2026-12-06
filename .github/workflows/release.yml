@@ -142,14 +142,21 @@ jobs:
           token = os.environ["GITHUB_TOKEN"]
           version = os.environ["VERSION"]
           body = open("release_notes.json", encoding="utf-8").read()
-          payload = json.dumps({"body": json.loads(body)}).encode("utf-8")
-          url = f"https://api.github.com/repos/nbqcw123/mytv-android/releases/tags/v{version}"
-          req = urllib.request.Request(url, data=payload, method="PATCH", headers={
+          headers = {
               "Authorization": f"Bearer {token}",
               "Accept": "application/vnd.github+json",
               "Content-Type": "application/json",
               "User-Agent": "mytv-release-bot",
-          })
+          }
+          repo = "https://api.github.com/repos/nbqcw123/mytv-android"
+          # 先用 tag 查 release id（PATCH 只接受数字 id，tag 端点返回 404）
+          req = urllib.request.Request(f"{repo}/releases/tags/v{version}", headers=headers)
+          with urllib.request.urlopen(req, timeout=30) as resp:
+              release_id = json.load(resp)["id"]
+          payload = json.dumps({"body": json.loads(body)}).encode("utf-8")
+          req = urllib.request.Request(
+              f"{repo}/releases/{release_id}", data=payload, method="PATCH", headers=headers
+          )
           with urllib.request.urlopen(req, timeout=30) as resp:
               print("Release 说明已写入, HTTP", resp.status)
           PY
