@@ -130,6 +130,30 @@ jobs:
           allowUpdates: true
           artifacts: artifacts/*
 
+      # 用 API 直接写入 Release 说明（release-action 的 body_path 在更新已有 Release 时不稳定）
+      - name: 写入 Release 更新说明
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -e
+          python3 - <<'PY'
+          import os, json, urllib.request
+          token = os.environ["GITHUB_TOKEN"]
+          version = os.environ["VERSION"]
+          body = open("release_notes.json", encoding="utf-8").read()
+          payload = json.dumps({"body": json.loads(body)}).encode("utf-8")
+          url = f"https://api.github.com/repos/nbqcw123/mytv-android/releases/tags/v{version}"
+          req = urllib.request.Request(url, data=payload, method="PATCH", headers={
+              "Authorization": f"Bearer {token}",
+              "Accept": "application/vnd.github+json",
+              "Content-Type": "application/json",
+              "User-Agent": "mytv-release-bot",
+          })
+          with urllib.request.urlopen(req, timeout=30) as resp:
+              print("Release 说明已写入, HTTP", resp.status)
+          PY
+
       # 生成静态版本文件供 jsdelivr 回退检测（TV 端无法直连 api.github.com 时兜底）
       - name: 更新静态版本文件
         continue-on-error: true
