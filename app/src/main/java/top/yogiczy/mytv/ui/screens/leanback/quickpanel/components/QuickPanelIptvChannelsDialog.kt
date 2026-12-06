@@ -90,10 +90,10 @@ fun LeanbackQuickPanelIptvChannelsDialog(
                 Column(
                     modifier = Modifier
                         .background(
-                            color = MaterialTheme.colorScheme.surface,
+                            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.5f),
                             shape = MaterialTheme.shapes.medium,
                         )
-                        .width(400.dp)
+                        .width(267.dp)
                         .height(480.dp)
                         .padding(16.dp),
                 ) {

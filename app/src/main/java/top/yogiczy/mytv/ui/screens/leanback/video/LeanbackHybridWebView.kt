@@ -12,11 +12,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.viewinterop.AndroidView
+import top.yogiczy.mytv.utils.Logger
 
 /**
  * 混合线路：用系统 WebView 播放央视网/央视频网页版直播。
  * 线路地址格式：webview://https://...
  */
+private val hybridLog = Logger.create("HybridWebView")
+
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
 fun LeanbackHybridWebView(
@@ -52,13 +55,31 @@ fun LeanbackHybridWebView(
                         "(KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36 Edg/126.0.0.0"
                 isHorizontalScrollBarEnabled = false
                 isVerticalScrollBarEnabled = false
-                webViewClient = WebViewClient()
+                webViewClient = object : WebViewClient() {
+                    override fun onPageFinished(view: WebView?, pageUrl: String?) {
+                        super.onPageFinished(view, pageUrl)
+                        hybridLog.i("混合模式：央视频网页版加载完成 $pageUrl")
+                    }
+
+                    override fun onReceivedError(
+                        view: WebView?,
+                        errorCode: Int,
+                        description: String?,
+                        failingUrl: String?,
+                    ) {
+                        super.onReceivedError(view, errorCode, description, failingUrl)
+                        hybridLog.e("混合模式：网页版加载失败($errorCode) $description $failingUrl")
+                    }
+                }
                 webViewRef.value = this
             }
         },
         update = { webView ->
             val target = url.removePrefix("webview://")
-            if (webView.url != target) webView.loadUrl(target)
+            if (webView.url != target) {
+                hybridLog.i("混合模式：调用央视频网页版 $target")
+                webView.loadUrl(target)
+            }
         },
     )
 }

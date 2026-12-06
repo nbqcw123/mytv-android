@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -154,9 +155,9 @@ private fun LeanbackSettingsEpgSourceHistoryDialog(
 ) {
     val epgXmlUrlHistory = listOf(Constants.EPG_XML_URL) + epgXmlUrlHistoryProvider()
     val currentEpgXmlUrl = currentEpgXmlUrlProvider()
-    fun sourceLabel(url: String): String {
+    fun sourceName(url: String): String {
         val index = epgXmlUrlHistory.indexOf(url)
-        return if (index <= 0) "默认节目单：$url" else "自定义节目单$index：$url"
+        return if (index <= 0) "默认节目单" else "自定义节目单$index"
     }
 
     if (showDialogProvider()) {
@@ -205,8 +206,16 @@ private fun LeanbackSettingsEpgSourceHistoryDialog(
                             onClick = { },
                             headlineContent = {
                                 androidx.tv.material3.Text(
-                                    text = sourceLabel(url),
+                                    text = sourceName(url),
                                     modifier = Modifier.fillMaxWidth(),
+                                    style = MaterialTheme.typography.titleSmall,
+                                )
+                            },
+                            supportingContent = {
+                                androidx.tv.material3.Text(
+                                    text = url,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    style = MaterialTheme.typography.labelLarge,
                                 )
                             },
                             trailingContent = {

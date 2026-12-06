@@ -13,6 +13,8 @@ import com.koushikdutta.async.http.server.AsyncHttpServerRequest
 import com.koushikdutta.async.http.server.AsyncHttpServerResponse
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
@@ -41,6 +43,10 @@ object HttpServer : Loggable() {
     private var showToast: (String) -> Unit = { }
     private lateinit var appContext: Context
     private val startTimeMs = System.currentTimeMillis()
+
+    // 设置被 WebUI 推送修改后自增；TV 设置页监听它即可实时刷新，无需重启
+    private val _settingsRevision = MutableStateFlow(0)
+    val settingsRevision: StateFlow<Int> = _settingsRevision
 
     val serverUrl: String by lazy {
         "http://${getLocalIpAddress()}:${SERVER_PORT}"
@@ -165,6 +171,9 @@ object HttpServer : Loggable() {
         }
 
         SP.videoPlayerUserAgent = videoPlayerUserAgent
+
+        // 通知设置页立即重读 SP，直播源/节目单推送后 TV 界面即时显示新值
+        _settingsRevision.value++
 
         wrapResponse(response).send("success")
     }

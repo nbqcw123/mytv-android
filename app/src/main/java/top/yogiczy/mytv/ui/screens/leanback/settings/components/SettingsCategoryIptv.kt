@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -196,9 +197,9 @@ private fun LeanbackSettingsIptvSourceHistoryDialog(
 ) {
     val iptvSourceHistory = listOf(Constants.IPTV_SOURCE_URL) + iptvSourceHistoryProvider()
     val currentIptvSource = currentIptvSourceProvider()
-    fun sourceLabel(source: String): String {
+    fun sourceName(source: String): String {
         val index = iptvSourceHistory.indexOf(source)
-        return if (index <= 0) "默认直播源：$source" else "自定义直播源$index：$source"
+        return if (index <= 0) "默认直播源" else "自定义直播源$index"
     }
 
     if (showDialogProvider()) {
@@ -247,8 +248,16 @@ private fun LeanbackSettingsIptvSourceHistoryDialog(
                             onClick = { },
                             headlineContent = {
                                 androidx.tv.material3.Text(
-                                    text = sourceLabel(source),
+                                    text = sourceName(source),
                                     modifier = Modifier.fillMaxWidth(),
+                                    style = MaterialTheme.typography.titleSmall,
+                                )
+                            },
+                            supportingContent = {
+                                androidx.tv.material3.Text(
+                                    text = source,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    style = MaterialTheme.typography.labelLarge,
                                 )
                             },
                             trailingContent = {

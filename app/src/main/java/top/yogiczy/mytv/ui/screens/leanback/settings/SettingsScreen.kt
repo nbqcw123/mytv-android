@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -24,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import top.yogiczy.mytv.ui.rememberLeanbackChildPadding
 import top.yogiczy.mytv.ui.screens.leanback.settings.components.LeanbackSettingsCategoryContent
+import top.yogiczy.mytv.ui.utils.HttpServer
 import top.yogiczy.mytv.ui.screens.leanback.settings.components.LeanbackSettingsCategoryList
 import top.yogiczy.mytv.ui.theme.LeanbackTheme
 
@@ -34,9 +36,12 @@ fun LeanbackSettingsScreen(
     val childPadding = rememberLeanbackChildPadding()
     val focusRequester = remember { FocusRequester() }
     val settingsViewModel: LeanbackSettingsViewModel = viewModel()
-    LaunchedEffect(Unit) {
-        // WebUI 推送后回到 TV 设置页，立即同步最新设置值
+    val settingsRevision by HttpServer.settingsRevision.collectAsState()
+    LaunchedEffect(settingsRevision) {
+        // WebUI 推送后设置页无需重启，Revision 变化即同步最新设置值
         settingsViewModel.refreshFromSP()
+    }
+    LaunchedEffect(Unit) {
         focusRequester.requestFocus()
     }
 
