@@ -7,12 +7,18 @@ import androidx.lifecycle.ViewModel
 import top.yogiczy.mytv.data.entities.GitRelease
 import top.yogiczy.mytv.data.repositories.git.GitRepository
 import top.yogiczy.mytv.data.utils.Constants
-import top.yogiczy.mytv.ui.screens.leanback.toast.LeanbackToastProperty
-import top.yogiczy.mytv.ui.screens.leanback.toast.LeanbackToastState
 import top.yogiczy.mytv.utils.Downloader
 import top.yogiczy.mytv.utils.Logger
 import top.yogiczy.mytv.utils.compareVersion
 import java.io.File
+
+/** 更新弹窗所处阶段 */
+enum class UpdatePhase {
+    CONFIRM,      // 确认是否更新
+    DOWNLOADING,  // 下载中（进度条）
+    DOWNLOADED,   // 下载完成（等待重启安装）
+    FAILED,       // 下载失败
+}
 
 class LeanBackUpdateViewModel : ViewModel() {
     private val log = Logger.create(javaClass.simpleName)
@@ -26,13 +32,22 @@ class LeanBackUpdateViewModel : ViewModel() {
     private var _checkFailed by mutableStateOf(false)
     val checkFailed get() = _checkFailed
 
-    private var _updateDownloaded by mutableStateOf(false)
-    val updateDownloaded get() = _updateDownloaded
+    private var _updatePhase by mutableStateOf(UpdatePhase.CONFIRM)
+    val updatePhase get() = _updatePhase
+
+    private var _downloadProgress by mutableStateOf(0)
+    val downloadProgress get() = _downloadProgress
 
     private var _latestRelease by mutableStateOf(GitRelease())
     val latestRelease get() = _latestRelease
 
     var showDialog by mutableStateOf(false)
+
+    /** 重新打开弹窗时回到确认状态 */
+    fun resetUpdateState() {
+        _updatePhase = UpdatePhase.CONFIRM
+        _downloadProgress = 0
+    }
 
     suspend fun checkUpdate(currentVersion: String) {
         if (_isChecking) return
@@ -56,27 +71,20 @@ class LeanBackUpdateViewModel : ViewModel() {
         if (_isUpdating) return
 
         _isUpdating = true
-        _updateDownloaded = false
-        // 点击更新后立即显示进度，而不是先弹「更新中」
-        LeanbackToastState.I.showToast(
-            "正在下载更新: 0%",
-            LeanbackToastProperty.Duration.Custom(10_000),
-            "downloadProcess",
-        )
+        // 点击更新后弹窗原地切换到下载阶段，进度在弹窗内实时显示
+        _updatePhase = UpdatePhase.DOWNLOADING
+        _downloadProgress = 0
 
         try {
             Downloader.downloadTo(_latestRelease.downloadUrl, latestFile.path) {
-                LeanbackToastState.I.showToast(
-                    "正在下载更新: $it%",
-                    LeanbackToastProperty.Duration.Custom(10_000),
-                    "downloadProcess"
-                )
+                _downloadProgress = it
             }
-
-            _updateDownloaded = true
-            LeanbackToastState.I.showToast("下载更新成功")
+            // 下载完成不自动安装，交给用户点「重启并安装」
+            _updatePhase = UpdatePhase.DOWNLOADED
+            log.d("下载更新成功")
         } catch (ex: Exception) {
-            LeanbackToastState.I.showToast("下载更新失败")
+            log.e("下载更新失败", ex)
+            _updatePhase = UpdatePhase.FAILED
         } finally {
             _isUpdating = false
         }

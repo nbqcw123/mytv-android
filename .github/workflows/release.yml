@@ -80,6 +80,27 @@ jobs:
         id: version
         run: echo "version=${GITHUB_REF#refs/tags/v}" >> "$GITHUB_OUTPUT"
 
+      # 从 CHANGELOG.md 提取当前版本的更新说明，供 Release 与 TV 端更新弹窗展示
+      - name: 提取更新说明
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -e
+          python3 - <<'PY'
+          import os, re, json
+          version = os.environ["VERSION"]
+          text = open("CHANGELOG.md", encoding="utf-8").read()
+          pattern = re.compile(
+              r'^## \[' + re.escape(version) + r'\][^\n]*\n(.*?)(?=^## \[|\Z)',
+              re.M | re.S,
+          )
+          m = pattern.search(text)
+          body = m.group(1).strip() if m else f"v{version}"
+          open("release_notes.md", "w", encoding="utf-8").write(body + "\n")
+          open("release_notes.json", "w", encoding="utf-8").write(json.dumps(body, ensure_ascii=False))
+          print("更新说明：\n" + body)
+          PY
+
       - name: 重命名应用
         env:
           VERSION: ${{ steps.version.outputs.version }}
@@ -103,7 +124,7 @@ jobs:
         with:
           name: v${{ steps.version.outputs.version }}
           token: ${{ secrets.GITHUB_TOKEN }}
-          omitBodyDuringUpdate: true
+          body_path: release_notes.md
           omitNameDuringUpdate: true
           omitPrereleaseDuringUpdate: true
           allowUpdates: true
@@ -118,18 +139,22 @@ jobs:
           set -e
           APK_NAME=$(basename "$(ls app/build/outputs/apk/release/*.apk | head -1)")
           TMP_JSON=$(mktemp)
-          cat > "$TMP_JSON" <<EOF
-          {
-            "tag_name": "v${VERSION}",
-            "body": "",
-            "assets": [
-              {
-                "name": "${APK_NAME}",
-                "browser_download_url": "https://github.com/nbqcw123/mytv-android/releases/download/v${VERSION}/${APK_NAME}"
-              }
-            ]
+          # 从 release_notes.json 读取转义后的说明，避免多行文本破坏 JSON 结构
+          python3 - "$VERSION" "$APK_NAME" "$TMP_JSON" <<'PY'
+          import sys, json
+          version, apk_name, out = sys.argv[1], sys.argv[2], sys.argv[3]
+          body = open("release_notes.json", encoding="utf-8").read()
+          data = {
+              "tag_name": f"v{version}",
+              "body": json.loads(body),
+              "assets": [{
+                  "name": apk_name,
+                  "browser_download_url": f"https://github.com/nbqcw123/mytv-android/releases/download/v{version}/{apk_name}",
+              }],
           }
-          EOF
+          with open(out, "w", encoding="utf-8") as f:
+              json.dump(data, f, ensure_ascii=False, indent=2)
+          PY
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git fetch origin main

@@ -54,6 +54,7 @@ fun LeanbackUpdateScreen(
         }
     }
 
+    // 申请安装未知应用权限；授权后执行安装
     val launcher =
         rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -65,32 +66,35 @@ fun LeanbackUpdateScreen(
             }
         }
 
-    LaunchedEffect(updateViewModel.updateDownloaded) {
-        if (!updateViewModel.updateDownloaded) return@LaunchedEffect
-
+    fun restartAndInstall() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
             ApkInstaller.installApk(context, latestFile.path)
+        } else if (context.packageManager.canRequestPackageInstalls()) {
+            ApkInstaller.installApk(context, latestFile.path)
         } else {
-            if (context.packageManager.canRequestPackageInstalls()) {
-                ApkInstaller.installApk(context, latestFile.path)
-            } else {
-                val intent = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES)
-                launcher.launch(intent)
-            }
+            val intent = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES)
+            launcher.launch(intent)
         }
     }
 
     LeanbackUpdateDialog(
         modifier = modifier,
         showDialogProvider = { updateViewModel.showDialog },
-        onDismissRequest = { updateViewModel.showDialog = false },
-        releaseProvider = { updateViewModel.latestRelease },
-        onUpdateAndInstall = {
+        onDismissRequest = {
             updateViewModel.showDialog = false
+            // 关闭后重置，下次进入弹窗回到确认状态
+            updateViewModel.resetUpdateState()
+        },
+        releaseProvider = { updateViewModel.latestRelease },
+        phaseProvider = { updateViewModel.updatePhase },
+        progressProvider = { updateViewModel.downloadProgress },
+        onUpdate = {
+            // 不关闭弹窗，原地切换到下载阶段并显示进度
             coroutineScope.launch(Dispatchers.IO) {
                 updateViewModel.downloadAndUpdate(latestFile)
             }
         },
+        onRestartAndInstall = { restartAndInstall() },
     )
 }
 

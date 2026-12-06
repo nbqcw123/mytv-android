@@ -87,7 +87,10 @@ fun LeanbackSettingsCategoryApp(
 
                         when {
                             updateViewModel.checkFailed -> LeanbackToastState.I.showToast("检测更新失败，请检查网络")
-                            updateViewModel.isUpdateAvailable -> updateViewModel.showDialog = true
+                            updateViewModel.isUpdateAvailable -> {
+                                updateViewModel.resetUpdateState()
+                                updateViewModel.showDialog = true
+                            }
                             else -> LeanbackToastState.I.showToast("已是最新版本")
                         }
                     }
