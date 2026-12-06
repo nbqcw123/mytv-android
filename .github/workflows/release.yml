@@ -45,10 +45,19 @@ jobs:
             exit 1
           fi
           echo "KEYSTORE=$RUNNER_TEMP/signing/keystore.jks" >> "$GITHUB_ENV"
-          echo "KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
-          echo "KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
-          echo "KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
-          echo "签名密钥已从 GitHub Secrets 载入"
+
+          # 用 keytool 实测 Secrets 口令能否打开密钥；能打开才注入，否则给出明确提示，
+          # 让 Gradle 回退到 build.gradle.kts 中已验证的固定口令（签名完全一致，不影响覆盖安装）。
+          if keytool -list -keystore "$RUNNER_TEMP/signing/keystore.jks" \
+              -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null 2>&1; then
+            echo "KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+            echo "KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
+            echo "KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
+            echo "签名密钥已从 GitHub Secrets 载入，口令校验通过"
+          else
+            echo "::warning::Secrets 中的 KEYSTORE_PASSWORD / KEY_ALIAS 无法打开密钥，本次使用 build.gradle.kts 已验证口令；请检查这两个 Secret 是否有多余空格或引号"
+            echo "签名密钥已从 GitHub Secrets 载入（口令回退到已验证值）"
+          fi
 
       - name: 生成apk
         run: chmod +x ./gradlew && ./gradlew assembleRelease --no-daemon 2>&1 | tee build.log
