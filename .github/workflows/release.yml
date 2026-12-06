@@ -142,3 +142,10 @@ jobs:
             git commit -m "chore: update version.json to ${VERSION}"
             git push origin version-file:main
           fi
+
+      # 主动刷新 jsdelivr CDN，避免静态检测源在发版后仍返回旧版本
+      - name: 刷新静态版本文件 CDN
+        continue-on-error: true
+        run: |
+          echo "刷新 jsdelivr version.json 缓存..."
+          curl -fsSL --max-time 30 "https://purge.jsdelivr.net/gh/nbqcw123/mytv-android@main/version.json" || echo "::warning::CDN 刷新失败，jsdelivr 将在缓存过期后自动更新"
