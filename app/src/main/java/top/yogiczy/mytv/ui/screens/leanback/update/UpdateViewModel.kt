@@ -15,8 +15,9 @@ import java.io.File
 /** 更新弹窗所处阶段 */
 enum class UpdatePhase {
     CONFIRM,      // 确认是否更新
+    SPEED_TEST,   // 后台测速，选择最快更新节点
     DOWNLOADING,  // 下载中（进度条）
-    DOWNLOADED,   // 下载完成（等待重启安装）
+    DOWNLOADED,   // 下载完成（准备自动安装）
     FAILED,       // 下载失败
 }
 
@@ -71,15 +72,20 @@ class LeanBackUpdateViewModel : ViewModel() {
         if (_isUpdating) return
 
         _isUpdating = true
-        // 点击更新后弹窗原地切换到下载阶段，进度在弹窗内实时显示
-        _updatePhase = UpdatePhase.DOWNLOADING
+        // 先后台测速选最快节点，测完再切到下载阶段显示进度
+        _updatePhase = UpdatePhase.SPEED_TEST
         _downloadProgress = 0
 
         try {
             log.d("开始下载更新: ${_latestRelease.downloadUrl}")
-            Downloader.downloadTo(_latestRelease.downloadUrl, latestFile.path) {
-                _downloadProgress = it
-            }
+            Downloader.downloadTo(
+                _latestRelease.downloadUrl,
+                latestFile.path,
+                onProgressCb = { _downloadProgress = it },
+                onSpeedTestDone = {
+                    _updatePhase = UpdatePhase.DOWNLOADING
+                },
+            )
 
             // 校验下载结果，避免代理返回 HTML/空文件时显示 100% 后无法安装
             val apk = File(latestFile.path)

@@ -68,8 +68,8 @@ fun LeanbackUpdateDialog(
     Dialog(
         properties = DialogProperties(usePlatformDefaultWidth = false),
         onDismissRequest = {
-            // 下载中不允许按返回键关闭，避免中断后状态错乱
-            if (phase != UpdatePhase.DOWNLOADING) onDismissRequest()
+            // 测速/下载中不允许按返回键关闭，避免中断后状态错乱
+            if (phase != UpdatePhase.SPEED_TEST && phase != UpdatePhase.DOWNLOADING) onDismissRequest()
         },
     ) {
         Box(
@@ -131,6 +131,22 @@ fun LeanbackUpdateDialog(
                             ) {
                                 androidx.tv.material3.Text(text = "立即更新")
                             }
+                        }
+                    }
+
+                    UpdatePhase.SPEED_TEST -> {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            Text(
+                                text = "正在测速，自动选择最快的更新点…",
+                                style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
+                            )
+                            Spacer(modifier = Modifier.height(10.dp))
+                            LinearProgressIndicator(
+                                modifier = Modifier.fillMaxWidth().height(10.dp),
+                            )
                         }
                     }
 
