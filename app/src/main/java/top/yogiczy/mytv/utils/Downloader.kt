@@ -107,7 +107,7 @@ object Downloader : Loggable() {
                         log.d("测速失败 ${label(candidate)}: ${ex.message}")
                         null
                     } finally {
-                        client?.connectionPool()?.evictAll()
+                        client?.connectionPool?.evictAll()
                     }
                 }
             }.awaitAll().filterNotNull()
