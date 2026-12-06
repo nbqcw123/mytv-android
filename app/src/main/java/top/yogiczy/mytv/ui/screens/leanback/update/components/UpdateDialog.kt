@@ -33,6 +33,7 @@ import top.yogiczy.mytv.data.entities.GitRelease
 import top.yogiczy.mytv.ui.screens.leanback.update.UpdatePhase
 import top.yogiczy.mytv.ui.theme.LeanbackTheme
 import top.yogiczy.mytv.ui.utils.handleLeanbackKeyEvents
+import kotlinx.coroutines.delay
 
 @Composable
 fun LeanbackUpdateDialog(
@@ -55,6 +56,8 @@ fun LeanbackUpdateDialog(
 
     // 阶段切换后把焦点落到当前主按钮，方便遥控器直接确认
     LaunchedEffect(phase) {
+        // 等新阶段按钮完成组合再给焦点，避免下载完成到按钮出现之间焦点丢失
+        delay(120)
         when (phase) {
             UpdatePhase.CONFIRM, UpdatePhase.FAILED -> confirmFocus.requestFocus()
             UpdatePhase.DOWNLOADED -> restartFocus.requestFocus()
@@ -154,7 +157,7 @@ fun LeanbackUpdateDialog(
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
                             Text(
-                                text = "下载完成，重启后安装生效",
+                                text = "下载完成，按 OK 选择「重启并安装」",
                                 style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
                                 textAlign = TextAlign.Center,
                             )

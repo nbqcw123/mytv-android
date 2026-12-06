@@ -54,6 +54,13 @@ fun LeanbackUpdateScreen(
         }
     }
 
+    // 下载完成后给明确提示，避免电视上焦点暂时丢失时误以为无响应
+    LaunchedEffect(updateViewModel.updatePhase) {
+        if (updateViewModel.updatePhase == UpdatePhase.DOWNLOADED) {
+            LeanbackToastState.I.showToast("更新下载完成，按 OK 重启并安装")
+        }
+    }
+
     // 申请安装未知应用权限；授权后执行安装
     val launcher =
         rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {

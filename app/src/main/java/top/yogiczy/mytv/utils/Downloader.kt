@@ -87,7 +87,8 @@ object Downloader : Loggable() {
                     val length = contentLength()
                     if (length > 0) {
                         val progress = (totalBytesRead * 100 / length).toInt().coerceIn(0, 100)
-                        CoroutineScope(Dispatchers.IO).launch {
+                        // 进度写的是 Compose 状态，切到主线程更新，避免下载线程并发写状态
+                        CoroutineScope(Dispatchers.Main).launch {
                             onProgressCb?.invoke(progress)
                         }
                     }

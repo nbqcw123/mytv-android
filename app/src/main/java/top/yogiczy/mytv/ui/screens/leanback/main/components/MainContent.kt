@@ -41,6 +41,7 @@ import top.yogiczy.mytv.ui.screens.leanback.quickpanel.LeanbackQuickPanelScreen
 import top.yogiczy.mytv.ui.screens.leanback.settings.LeanbackSettingsScreen
 import top.yogiczy.mytv.ui.screens.leanback.settings.LeanbackSettingsViewModel
 import top.yogiczy.mytv.ui.screens.leanback.toast.LeanbackToastState
+import top.yogiczy.mytv.ui.screens.leanback.update.LeanBackUpdateViewModel
 import top.yogiczy.mytv.ui.screens.leanback.update.LeanbackUpdateScreen
 import top.yogiczy.mytv.ui.screens.leanback.video.LeanbackVideoScreen
 import top.yogiczy.mytv.ui.screens.leanback.video.rememberLeanbackVideoPlayerState
@@ -55,6 +56,7 @@ fun LeanbackMainContent(
     iptvGroupList: IptvGroupList = IptvGroupList(),
     epgList: EpgList = EpgList(),
     settingsViewModel: LeanbackSettingsViewModel = viewModel(),
+    updateViewModel: LeanBackUpdateViewModel = viewModel(),
 ) {
     val configuration = LocalConfiguration.current
     val coroutineScope = rememberCoroutineScope()
@@ -102,6 +104,8 @@ fun LeanbackMainContent(
 
     LeanbackBackPressHandledArea(
         modifier = modifier,
+        // 更新弹窗显示时不能让底层 Back 处理器消费按键，否则会直接退出应用
+        enabledProvider = { !updateViewModel.showDialog },
         onBackPressed = {
             if (top.yogiczy.mytv.ui.screens.leanback.video.CatchupController.isCatchup) {
                 top.yogiczy.mytv.ui.screens.leanback.video.CatchupController.backToLive()
@@ -320,7 +324,7 @@ fun LeanbackMainContent(
             LeanbackMonitorScreen()
         }
 
-        LeanbackUpdateScreen()
+        LeanbackUpdateScreen(updateViewModel = updateViewModel)
     }
 }
 
@@ -328,11 +332,13 @@ fun LeanbackMainContent(
 fun LeanbackBackPressHandledArea(
     onBackPressed: () -> Unit,
     modifier: Modifier = Modifier,
+    enabledProvider: () -> Boolean = { true },
     content: @Composable BoxScope.() -> Unit,
 ) = Box(
     modifier = Modifier
         .onPreviewKeyEvent {
             if (it.key == Key.Back && it.type == KeyEventType.KeyUp) {
+                if (!enabledProvider()) return@onPreviewKeyEvent false
                 onBackPressed()
                 true
             } else {

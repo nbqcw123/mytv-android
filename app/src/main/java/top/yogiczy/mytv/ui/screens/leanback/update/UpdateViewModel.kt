@@ -76,12 +76,26 @@ class LeanBackUpdateViewModel : ViewModel() {
         _downloadProgress = 0
 
         try {
+            log.d("开始下载更新: ${_latestRelease.downloadUrl}")
             Downloader.downloadTo(_latestRelease.downloadUrl, latestFile.path) {
                 _downloadProgress = it
             }
+
+            // 校验下载结果，避免代理返回 HTML/空文件时显示 100% 后无法安装
+            val apk = File(latestFile.path)
+            if (!apk.exists() || apk.length() < 1024) {
+                throw Exception("下载文件校验失败：文件不存在或过小")
+            }
+            val header = ByteArray(2)
+            java.io.FileInputStream(apk).use { it.read(header) }
+            if (header[0] != 'P'.toByte() || header[1] != 'K'.toByte()) {
+                throw Exception("下载文件校验失败：不是有效的 APK")
+            }
+
             // 下载完成不自动安装，交给用户点「重启并安装」
+            _downloadProgress = 100
             _updatePhase = UpdatePhase.DOWNLOADED
-            log.d("下载更新成功")
+            log.d("下载更新成功，大小=${apk.length()}，等待用户重启安装")
         } catch (ex: Exception) {
             log.e("下载更新失败", ex)
             _updatePhase = UpdatePhase.FAILED
