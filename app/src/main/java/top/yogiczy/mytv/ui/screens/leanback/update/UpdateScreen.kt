@@ -34,6 +34,7 @@ fun LeanbackUpdateScreen(
     val coroutineScope = rememberCoroutineScope()
     val packageInfo = rememberPackageInfo()
     val latestFile = remember { File(AppGlobal.cacheDir, "latest.apk") }
+    val autoInstallLaunched = remember { booleanArrayOf(false) }
 
     LaunchedEffect(Unit) {
         delay(3000)
@@ -51,13 +52,6 @@ fun LeanbackUpdateScreen(
             } else {
                 LeanbackToastState.I.showToast("新版本: v${latestRelease.version}")
             }
-        }
-    }
-
-    // 下载完成后给明确提示，避免电视上焦点暂时丢失时误以为无响应
-    LaunchedEffect(updateViewModel.updatePhase) {
-        if (updateViewModel.updatePhase == UpdatePhase.DOWNLOADED) {
-            LeanbackToastState.I.showToast("更新下载完成，按 OK 重启并安装")
         }
     }
 
@@ -81,6 +75,19 @@ fun LeanbackUpdateScreen(
         } else {
             val intent = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES)
             launcher.launch(intent)
+        }
+    }
+
+    // 下载完成即自动拉起系统安装界面，不需要再按 OK
+    LaunchedEffect(updateViewModel.updatePhase) {
+        if (updateViewModel.updatePhase == UpdatePhase.DOWNLOADED) {
+            if (!autoInstallLaunched[0]) {
+                autoInstallLaunched[0] = true
+                LeanbackToastState.I.showToast("下载完成，正在启动安装")
+                restartAndInstall()
+            }
+        } else {
+            autoInstallLaunched[0] = false
         }
     }
 

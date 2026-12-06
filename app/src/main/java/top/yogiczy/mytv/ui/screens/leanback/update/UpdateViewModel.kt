@@ -92,10 +92,10 @@ class LeanBackUpdateViewModel : ViewModel() {
                 throw Exception("下载文件校验失败：不是有效的 APK")
             }
 
-            // 下载完成不自动安装，交给用户点「重启并安装」
+            // 下载完成交给界面自动拉起系统安装
             _downloadProgress = 100
             _updatePhase = UpdatePhase.DOWNLOADED
-            log.d("下载更新成功，大小=${apk.length()}，等待用户重启安装")
+            log.d("下载更新成功，大小=${apk.length()}，准备自动安装")
         } catch (ex: Exception) {
             log.e("下载更新失败", ex)
             _updatePhase = UpdatePhase.FAILED

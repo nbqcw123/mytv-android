@@ -157,7 +157,7 @@ fun LeanbackUpdateDialog(
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
                             Text(
-                                text = "下载完成，按 OK 选择「重启并安装」",
+                                text = "下载完成，正在启动安装…",
                                 style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
                                 textAlign = TextAlign.Center,
                             )
@@ -180,7 +180,7 @@ fun LeanbackUpdateDialog(
                                         .focusRequester(restartFocus)
                                         .handleLeanbackKeyEvents(onSelect = onRestartAndInstall),
                                 ) {
-                                    androidx.tv.material3.Text(text = "重启并安装")
+                                    androidx.tv.material3.Text(text = "重新安装")
                                 }
                             }
                         }
