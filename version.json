@@ -1,10 +1,10 @@
 {
-  "tag_name": "v1.6.0",
+  "tag_name": "v1.6.1",
   "body": "",
   "assets": [
     {
-      "name": "mytv-android-release.apk-1.6.0.apk",
-      "browser_download_url": "https://github.com/nbqcw123/mytv-android/releases/download/v1.6.0/mytv-android-release.apk-1.6.0.apk"
+      "name": "mytv-android-release.apk-1.6.1.apk",
+      "browser_download_url": "https://github.com/nbqcw123/mytv-android/releases/download/v1.6.1/mytv-android-release.apk-1.6.1.apk"
     }
   ]
 }
