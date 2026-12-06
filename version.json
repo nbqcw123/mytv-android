@@ -1,10 +1,10 @@
 {
-  "tag_name": "v1.6.6",
-  "body": "### 变更\n- 更新下载完成后直接拉起系统安装界面，不再等待手动点「重启并安装」；如未弹出可点「重新安装」。\n- 保留 v1.6.5 的返回键保护、APK 文件校验与主线程进度更新修复。",
+  "tag_name": "v1.6.7",
+  "body": "### 新增\n- 下载更新前并行测速多个下载节点（现有代理、gh-proxy、ghfast、ghproxy、moeyy、GitHub 源站），自动选最快的节点下载；测速失败的节点作为兜底。\n- 更新弹窗新增“正在测速，自动选择最快的更新点…”阶段提示，测速期间同样禁止返回键中断。",
   "assets": [
     {
-      "name": "mytv-android-release.apk-1.6.6.apk",
-      "browser_download_url": "https://github.com/nbqcw123/mytv-android/releases/download/v1.6.6/mytv-android-release.apk-1.6.6.apk"
+      "name": "mytv-android-release.apk-1.6.7.apk",
+      "browser_download_url": "https://github.com/nbqcw123/mytv-android/releases/download/v1.6.7/mytv-android-release.apk-1.6.7.apk"
     }
   ]
 }
