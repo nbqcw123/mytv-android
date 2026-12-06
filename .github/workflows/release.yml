@@ -23,14 +23,32 @@ jobs:
           java-version: "17"
 
       - name: 准备签名密钥
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          # 固定签名密钥随仓库提交（app/keystore.jks，PKCS12），所有版本共用同一签名，
-          # 确保用户可通过应用内更新直接覆盖安装，不会再因签名变化导致"应用未安装"。
-          if [ ! -f app/keystore.jks ]; then
-            echo "::error::缺少 app/keystore.jks 固定签名密钥，无法构建"
+          set -euo pipefail
+          # 签名密钥由 GitHub Actions Secrets 提供，不再随仓库提交。
+          # 四个 Secret 缺一不可，避免回退到临时密钥导致签名变化。
+          for name in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "::error::缺少仓库 Secrets: $name（Settings → Secrets and variables → Actions）"
+              exit 1
+            fi
+          done
+          mkdir -p "$RUNNER_TEMP/signing"
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/signing/keystore.jks"
+          if [ ! -s "$RUNNER_TEMP/signing/keystore.jks" ]; then
+            echo "::error::KEYSTORE_BASE64 解码失败，请确认是 keystore.jks 的 base64 内容"
             exit 1
           fi
-          echo "使用仓库内固定签名密钥 app/keystore.jks"
+          echo "KEYSTORE=$RUNNER_TEMP/signing/keystore.jks" >> "$GITHUB_ENV"
+          echo "KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+          echo "KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
+          echo "KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
+          echo "签名密钥已从 GitHub Secrets 载入"
 
       - name: 生成apk
         run: chmod +x ./gradlew && ./gradlew assembleRelease --no-daemon 2>&1 | tee build.log
