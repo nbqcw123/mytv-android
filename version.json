@@ -1,10 +1,10 @@
 {
-  "tag_name": "v1.6.3",
-  "body": "### 变更\n- 应用更新弹窗显示本次版本更新内容（从 CHANGELOG 提取，Release 与静态版本文件均携带说明）。\n- 两个按钮改为居中排布；点击「立即更新」后弹窗内直接显示下载进度百分比与进度条，不再用浮层提示。\n- 下载完成后不再自动安装，弹窗给出「重启并安装 / 稍后」按钮，由用户决定何时安装。",
+  "tag_name": "v1.6.4",
+  "body": "### 变更\n- 「关于」页应用名称改为实际安装名「IPTV直播」，与桌面/WebUI 显示保持一致。",
   "assets": [
     {
-      "name": "mytv-android-release.apk-1.6.3.apk",
-      "browser_download_url": "https://github.com/nbqcw123/mytv-android/releases/download/v1.6.3/mytv-android-release.apk-1.6.3.apk"
+      "name": "mytv-android-release.apk-1.6.4.apk",
+      "browser_download_url": "https://github.com/nbqcw123/mytv-android/releases/download/v1.6.4/mytv-android-release.apk-1.6.4.apk"
     }
   ]
 }
