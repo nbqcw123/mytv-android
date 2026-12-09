@@ -1,10 +1,10 @@
 {
-  "tag_name": "v1.6.12",
-  "body": "### 优化\n- 直播源 M3U 内嵌的节目单地址（x-tvg-url）自动同步显示：网页端节目单卡片可直接「使用」，电视端历史节目单新增「直播源内嵌节目单」候选项。\n- 电视端「添加其他直播源/节目单」改为手动地址输入框，支持直接提交；二维码与设置地址缩小后置于地址栏下方。\n- 修复网页推送页直播源、节目单卡片的「推送到软件」按钮不显示问题（自闭合标签导致按钮被吞入组件）。\n- 网页推送按钮文案统一为「推送到软件」。",
+  "tag_name": "v1.6.13",
+  "body": "### 优化\n- 「直播源内嵌节目单」升级为「跟随直播源」模式：选中后节目单地址始终取直播源当前内嵌的 x-tvg-url，切换直播源自动更新，不再固化成历史项。\n- 电视端「自定义节目单」设置项与历史节目单弹窗直接显示内嵌节目单地址；进入页面、切换直播源、打开弹窗时自动重新发现。\n- EPG 加载在跟随模式下优先使用直播源内嵌地址；网页推送页同步支持「跟随直播源 / 取消跟随」。",
   "assets": [
     {
-      "name": "mytv-android-release.apk-1.6.12.apk",
-      "browser_download_url": "https://github.com/nbqcw123/mytv-android/releases/download/v1.6.12/mytv-android-release.apk-1.6.12.apk"
+      "name": "mytv-android-release.apk-1.6.13.apk",
+      "browser_download_url": "https://github.com/nbqcw123/mytv-android/releases/download/v1.6.13/mytv-android-release.apk-1.6.13.apk"
     }
   ]
 }
