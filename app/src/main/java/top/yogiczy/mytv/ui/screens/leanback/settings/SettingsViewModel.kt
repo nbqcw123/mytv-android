@@ -154,6 +154,14 @@ class LeanbackSettingsViewModel : ViewModel() {
             SP.epgEnable = value
         }
 
+    private var _epgUseEmbedded by mutableStateOf(SP.epgUseEmbedded)
+    var epgUseEmbedded: Boolean
+        get() = _epgUseEmbedded
+        set(value) {
+            _epgUseEmbedded = value
+            SP.epgUseEmbedded = value
+        }
+
     private var _epgXmlUrl by mutableStateOf(SP.epgXmlUrl)
     var epgXmlUrl: String
         get() = _epgXmlUrl
@@ -322,6 +330,7 @@ class LeanbackSettingsViewModel : ViewModel() {
         _iptvChannelFavoriteListVisible = SP.iptvChannelFavoriteListVisible
         _iptvChannelFavoriteList = SP.iptvChannelFavoriteList
         _epgEnable = SP.epgEnable
+        _epgUseEmbedded = SP.epgUseEmbedded
         _epgXmlUrl = SP.epgXmlUrl
         _epgRefreshTimeThreshold = SP.epgRefreshTimeThreshold
         _epgXmlUrlHistoryList = SP.epgXmlUrlHistoryList

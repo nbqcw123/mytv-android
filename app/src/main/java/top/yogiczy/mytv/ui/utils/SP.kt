@@ -81,6 +81,7 @@ object SP {
     private const val K_IPTV_CHANNEL_FAVORITE_LIST_VISIBLE = "IPTV_CHANNEL_FAVORITE_LIST_VISIBLE"
     private const val K_IPTV_CHANNEL_FAVORITE_LIST = "IPTV_CHANNEL_FAVORITE_LIST"
     private const val K_EPG_ENABLE = "EPG_ENABLE"
+    private const val K_EPG_USE_EMBEDDED = "EPG_USE_EMBEDDED"
     private const val K_EPG_XML_URL = "EPG_XML_URL"
     private const val K_EPG_REFRESH_TIME_THRESHOLD = "EPG_REFRESH_TIME_THRESHOLD"
     private const val K_EPG_XML_URL_HISTORY_LIST = "EPG_XML_URL_HISTORY_LIST"
@@ -128,6 +129,7 @@ object SP {
     var iptvChannelFavoriteListVisible: Boolean by boolPref(K_IPTV_CHANNEL_FAVORITE_LIST_VISIBLE, false)
     var iptvChannelFavoriteList: Set<String> by stringSetPref(K_IPTV_CHANNEL_FAVORITE_LIST, emptySet())
     var epgEnable: Boolean by boolPref(K_EPG_ENABLE, true)
+    var epgUseEmbedded: Boolean by boolPref(K_EPG_USE_EMBEDDED, false)
     var epgXmlUrl: String by stringPref(K_EPG_XML_URL, Constants.EPG_XML_URL)
     var epgRefreshTimeThreshold: Int by intPref(K_EPG_REFRESH_TIME_THRESHOLD, Constants.EPG_REFRESH_TIME_THRESHOLD)
     var epgXmlUrlHistoryList: Set<String> by stringSetPref(K_EPG_XML_URL_HISTORY_LIST, emptySet())

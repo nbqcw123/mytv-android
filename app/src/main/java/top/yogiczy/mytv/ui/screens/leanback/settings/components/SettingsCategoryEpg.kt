@@ -52,8 +52,11 @@ fun LeanbackSettingsCategoryEpg(
 ) {
     val coroutineScope = rememberCoroutineScope()
     var discoveredEpgUrl by remember { mutableStateOf<String?>(null) }
+    var showDialog by remember { mutableStateOf(false) }
+    val iptvSourceUrl = settingsViewModel.iptvSourceUrl
 
-    LaunchedEffect(Unit) {
+    // 进入页面、切换直播源、打开弹窗时都重新发现，保证显示的地址始终跟随直播源
+    LaunchedEffect(iptvSourceUrl, showDialog) {
         discoveredEpgUrl = IptvRepository().discoverEpgUrl()
     }
 
@@ -104,12 +107,19 @@ fun LeanbackSettingsCategoryEpg(
         }
 
         item {
-            var showDialog by remember { mutableStateOf(false) }
-
             LeanbackSettingsCategoryListItem(
                 headlineContent = "自定义节目单",
-                supportingContent = if (settingsViewModel.epgXmlUrl != Constants.EPG_XML_URL) settingsViewModel.epgXmlUrl else null,
-                trailingContent = if (settingsViewModel.epgXmlUrl != Constants.EPG_XML_URL) "已启用" else "未启用",
+                supportingContent = when {
+                    settingsViewModel.epgUseEmbedded -> discoveredEpgUrl?.let { "直播源内嵌：$it" }
+                        ?: "跟随直播源（当前源未发现内嵌节目单）"
+                    settingsViewModel.epgXmlUrl != Constants.EPG_XML_URL -> settingsViewModel.epgXmlUrl
+                    else -> null
+                },
+                trailingContent = when {
+                    settingsViewModel.epgUseEmbedded -> "跟随直播源"
+                    settingsViewModel.epgXmlUrl != Constants.EPG_XML_URL -> "已启用"
+                    else -> "未启用"
+                },
                 onSelected = { showDialog = true },
                 remoteConfig = true,
             )
@@ -124,8 +134,16 @@ fun LeanbackSettingsCategoryEpg(
                 },
                 currentEpgXmlUrlProvider = { settingsViewModel.epgXmlUrl },
                 discoveredEpgUrlProvider = { discoveredEpgUrl },
+                embeddedProvider = { settingsViewModel.epgUseEmbedded },
+                onSelectEmbedded = {
+                    showDialog = false
+                    settingsViewModel.epgUseEmbedded = true
+                    coroutineScope.launch { EpgRepository().clearCache() }
+                    LeanbackToastState.I.showToast("已跟随直播源节目单")
+                },
                 onSelected = {
                     showDialog = false
+                    settingsViewModel.epgUseEmbedded = false
                     if (settingsViewModel.epgXmlUrl != it) {
                         settingsViewModel.epgXmlUrl = it
                         coroutineScope.launch { EpgRepository().clearCache() }
@@ -135,6 +153,7 @@ fun LeanbackSettingsCategoryEpg(
                     settingsViewModel.epgXmlUrlHistoryList -= it
                 },
                 onAddSource = { url ->
+                    settingsViewModel.epgUseEmbedded = false
                     settingsViewModel.epgXmlUrlHistoryList += url
                     settingsViewModel.epgXmlUrl = url
                     coroutineScope.launch { EpgRepository().clearCache() }
@@ -164,18 +183,24 @@ private fun LeanbackSettingsEpgSourceHistoryDialog(
     epgXmlUrlHistoryProvider: () -> ImmutableList<String> = { persistentListOf() },
     currentEpgXmlUrlProvider: () -> String = { Constants.EPG_XML_URL },
     discoveredEpgUrlProvider: () -> String? = { null },
+    embeddedProvider: () -> Boolean = { false },
+    onSelectEmbedded: () -> Unit = {},
     onSelected: (String) -> Unit = {},
     onDeleted: (String) -> Unit = {},
     onAddSource: (String) -> Unit = {},
 ) {
     val epgXmlUrlHistory = listOf(Constants.EPG_XML_URL) + epgXmlUrlHistoryProvider()
     val discoveredEpgUrl = discoveredEpgUrlProvider()
+    val embedded = embeddedProvider()
     // 直播源内嵌节目单作为只读候选项，去重后合并进列表
     val allSources = epgXmlUrlHistory + listOfNotNull(discoveredEpgUrl)
         .filter { it !in epgXmlUrlHistory }
     val currentEpgXmlUrl = currentEpgXmlUrlProvider()
+    fun isSelected(url: String): Boolean =
+        if (embedded && url == discoveredEpgUrl) true else currentEpgXmlUrl == url
+
     fun sourceName(url: String): String {
-        if (url == discoveredEpgUrl) return "直播源内嵌节目单"
+        if (url == discoveredEpgUrl) return "直播源内嵌节目单（自动跟随）"
         val index = epgXmlUrlHistory.indexOf(url)
         return if (index <= 0) "默认节目单" else "自定义节目单$index"
     }
@@ -192,7 +217,7 @@ private fun LeanbackSettingsEpgSourceHistoryDialog(
 
                 TvLazyColumn(
                     state = TvLazyListState(
-                        max(0, allSources.indexOf(currentEpgXmlUrl) - 2),
+                        max(0, allSources.indexOf(if (embedded) discoveredEpgUrl else currentEpgXmlUrl) - 2),
                     ),
                     contentPadding = PaddingValues(vertical = 4.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -202,7 +227,7 @@ private fun LeanbackSettingsEpgSourceHistoryDialog(
                         var isFocused by remember { mutableStateOf(false) }
 
                         LaunchedEffect(Unit) {
-                            if (url == currentEpgXmlUrl && !hasFocused) {
+                            if (isSelected(url) && !hasFocused) {
                                 hasFocused = true
                                 focusRequester.requestFocus()
                             }
@@ -214,8 +239,13 @@ private fun LeanbackSettingsEpgSourceHistoryDialog(
                                 .onFocusChanged { isFocused = it.isFocused || it.hasFocus }
                                 .handleLeanbackKeyEvents(
                                     onSelect = {
-                                        if (isFocused) onSelected(url)
-                                        else focusRequester.requestFocus()
+                                        if (isFocused) {
+                                            if (url == discoveredEpgUrl && discoveredEpgUrl != null) {
+                                                onSelectEmbedded()
+                                            } else {
+                                                onSelected(url)
+                                            }
+                                        } else focusRequester.requestFocus()
                                     },
                                     onLongSelect = {
                                         if (isFocused) {
@@ -224,7 +254,7 @@ private fun LeanbackSettingsEpgSourceHistoryDialog(
                                         } else focusRequester.requestFocus()
                                     }
                                 ),
-                            selected = currentEpgXmlUrl == url,
+                            selected = isSelected(url),
                             onClick = { },
                             headlineContent = {
                                 androidx.tv.material3.Text(
@@ -241,7 +271,7 @@ private fun LeanbackSettingsEpgSourceHistoryDialog(
                                 )
                             },
                             trailingContent = {
-                                if (currentEpgXmlUrl == url) {
+                                if (isSelected(url)) {
                                     androidx.tv.material3.Icon(
                                         Icons.Default.CheckCircle,
                                         contentDescription = "checked",

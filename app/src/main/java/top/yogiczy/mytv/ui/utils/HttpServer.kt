@@ -138,6 +138,7 @@ object HttpServer : Loggable() {
                         appTitle = Constants.APP_TITLE,
                         appRepo = Constants.APP_REPO,
                         iptvSourceUrl = SP.iptvSourceUrl,
+                        epgUseEmbedded = SP.epgUseEmbedded,
                         epgXmlUrl = SP.epgXmlUrl,
                         videoPlayerUserAgent = SP.videoPlayerUserAgent,
                         discoveredEpgUrl = discoveredEpgUrl,
@@ -164,6 +165,11 @@ object HttpServer : Loggable() {
                 }
                 IptvRepository().clearCache()
             }
+        }
+
+        body.opt("epgUseEmbedded")?.toString()?.toBooleanStrictOrNull()?.let { epgUseEmbedded ->
+            SP.epgUseEmbedded = epgUseEmbedded
+            EpgRepository().clearCache()
         }
 
         body.opt("epgXmlUrl")?.toString()?.let { epgXmlUrl ->
@@ -336,6 +342,7 @@ private data class AllSettings(
     val appTitle: String,
     val appRepo: String,
     val iptvSourceUrl: String,
+    val epgUseEmbedded: Boolean = false,
     val epgXmlUrl: String,
     val videoPlayerUserAgent: String,
     val discoveredEpgUrl: String = "",

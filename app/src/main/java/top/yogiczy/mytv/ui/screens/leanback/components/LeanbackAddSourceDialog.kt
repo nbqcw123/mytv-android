@@ -89,7 +89,6 @@ fun LeanbackAddSourceDialog(
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Spacer(modifier = Modifier.height(0.dp))
             }
         },
     )

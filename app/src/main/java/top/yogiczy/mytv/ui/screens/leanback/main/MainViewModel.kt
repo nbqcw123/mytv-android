@@ -72,7 +72,12 @@ class LeanbackMainViewModel : ViewModel() {
             flow {
                 // 主地址 + M3U 内嵌 x-tvg-url 作为备用，任一可用即可
                 val discoveredUrl = iptvRepository.discoverEpgUrl()
-                val urls = listOfNotNull(SP.epgXmlUrl, discoveredUrl)
+                // 跟随直播源模式：优先使用直播源当前内嵌的 EPG 地址，直播源变更自动生效
+                val urls = if (SP.epgUseEmbedded) {
+                    listOfNotNull(discoveredUrl, SP.epgXmlUrl).distinct()
+                } else {
+                    listOfNotNull(SP.epgXmlUrl, discoveredUrl).distinct()
+                }
                 val ids = buildSet {
                     iptvGroupList.iptvList.forEach { iptv ->
                         if (iptv.channelName.isNotBlank()) add(iptv.channelName)

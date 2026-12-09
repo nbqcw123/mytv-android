@@ -391,10 +391,10 @@
                             <div class="field-label">自定义节目单地址（留空恢复默认）</div>
                             <van-field class="url-field" v-model="settings.epgXmlUrl" type="textarea" rows="3"
                                 placeholder="请输入节目单地址，例如 http://127.0.0.1:8000/epg.xml.gz"></van-field>
-                            <div class="field-label" v-if="discoveredEpgUrl">直播源内嵌节目单</div>
+                            <div class="field-label" v-if="discoveredEpgUrl">直播源内嵌节目单（自动跟随）</div>
                             <div class="discover-row" v-if="discoveredEpgUrl">
                                 <div class="discover-url">{{ discoveredEpgUrl }}</div>
-                                <van-button class="ghost-btn" size="mini" @click="useDiscoveredEpg">使用</van-button>
+                                <van-button class="ghost-btn" size="mini" @click="useDiscoveredEpg">{{ settings.epgUseEmbedded ? '取消跟随' : '跟随直播源' }}</van-button>
                             </div>
                             <van-button class="push-btn" type="primary" block @click="pushEpgXml">推送到软件</van-button>
                         </div>
@@ -666,8 +666,10 @@
 
                 function useDiscoveredEpg() {
                     if (!discoveredEpgUrl.value) return
-                    settings.value.epgXmlUrl = discoveredEpgUrl.value
-                    vant.showSuccessToast('已填入直播源内嵌节目单，请点推送')
+                    const follow = !settings.value.epgUseEmbedded
+                    pushPartial({ epgUseEmbedded: follow })
+                    settings.value.epgUseEmbedded = follow
+                    vant.showSuccessToast(follow ? '已跟随直播源节目单' : '已取消跟随')
                 }
 
                 function onUaPresetChange() {
