@@ -3,4 +3,8 @@
     <cache-path
         name="cache"
         path="." />
+    <!-- 更新包放在 filesDir，避免 cacheDir 被系统回收导致“下载完却装不了” -->
+    <files-path
+        name="files"
+        path="." />
 </paths>

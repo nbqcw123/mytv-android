@@ -3,6 +3,7 @@ package top.yogiczy.mytv.ui.screens.leanback.update
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInfo
+import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -17,7 +18,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import top.yogiczy.mytv.AppGlobal
 import top.yogiczy.mytv.ui.screens.leanback.settings.LeanbackSettingsViewModel
 import top.yogiczy.mytv.ui.screens.leanback.toast.LeanbackToastState
 import top.yogiczy.mytv.ui.screens.leanback.update.components.LeanbackUpdateDialog
@@ -33,7 +33,8 @@ fun LeanbackUpdateScreen(
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
     val packageInfo = rememberPackageInfo()
-    val latestFile = remember { File(AppGlobal.cacheDir, "latest.apk") }
+    // 更新包放 filesDir，cacheDir 可能被系统回收，导致下载完却找不到安装包
+    val latestFile = remember { File(context.filesDir, "update/latest.apk") }
     val autoInstallLaunched = remember { booleanArrayOf(false) }
 
     LaunchedEffect(Unit) {
@@ -55,27 +56,43 @@ fun LeanbackUpdateScreen(
         }
     }
 
+    fun doInstall() {
+        try {
+            ApkInstaller.installApk(context, latestFile.path)
+        } catch (ex: Exception) {
+            LeanbackToastState.I.showToast("启动安装失败：${ex.message}")
+        }
+    }
+
     // 申请安装未知应用权限；授权后执行安装
     val launcher =
         rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                if (context.packageManager.canRequestPackageInstalls()) {
-                    ApkInstaller.installApk(context, latestFile.path)
-                } else {
-                    LeanbackToastState.I.showToast("未授予安装权限")
-                }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+                !context.packageManager.canRequestPackageInstalls()
+            ) {
+                LeanbackToastState.I.showToast("未获得安装权限，请到设置中允许本应用安装未知应用")
+                return@rememberLauncherForActivityResult
             }
+            doInstall()
         }
 
     fun restartAndInstall() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
-            ApkInstaller.installApk(context, latestFile.path)
-        } else if (context.packageManager.canRequestPackageInstalls()) {
-            ApkInstaller.installApk(context, latestFile.path)
-        } else {
-            val intent = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES)
-            launcher.launch(intent)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+            !context.packageManager.canRequestPackageInstalls()
+        ) {
+            // 必须带 package data，否则部分 TV 只打开通用设置页，用户找不到开关
+            val intent = Intent(
+                Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                Uri.parse("package:${context.packageName}"),
+            )
+            if (intent.resolveActivity(context.packageManager) != null) {
+                launcher.launch(intent)
+            } else {
+                LeanbackToastState.I.showToast("设备不支持安装未知应用设置，请在系统设置中手动开启")
+            }
+            return
         }
+        doInstall()
     }
 
     // 下载完成即自动拉起系统安装界面，不需要再按 OK
@@ -104,6 +121,7 @@ fun LeanbackUpdateScreen(
         progressProvider = { updateViewModel.downloadProgress },
         onUpdate = {
             // 不关闭弹窗，原地切换到下载阶段并显示进度
+            latestFile.parentFile?.mkdirs()
             coroutineScope.launch(Dispatchers.IO) {
                 updateViewModel.downloadAndUpdate(latestFile)
             }

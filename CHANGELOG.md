@@ -1,5 +1,14 @@
 # 更新日志
 
+## [1.6.8] - 2026-12-09
+
+### 修复
+- 重写 APK 安装链路，修复部分电视上“下载完成就关闭应用但不安装”的问题：Android 12+ 优先用 PackageInstaller 会话 + `setRequireUserAction(USER_ACTION_NOT_REQUIRED)` 做自己更新自己，低版本回退 ACTION_VIEW + FileProvider。
+- 新增安装结果广播回传：成功、失败原因、需要用户确认时拉起系统确认页都会写入日志并提示，不再静默失败。
+- 更新包从 cacheDir 改存 filesDir，避免下载完成后缓存被系统回收导致找不到安装包。
+- 跳转“安装未知应用”设置页时带上本应用包名；无可用安装器或权限被拒时给出明确提示。
+- 声明 `UPDATE_PACKAGES_WITHOUT_USER_ACTION` 权限以配合 Android 12+ 免确认自更新。
+
 ## [1.6.7] - 2026-12-06
 
 ### 新增
