@@ -51,7 +51,8 @@ fun LeanbackSettingsScreen(
         modifier = modifier
             .fillMaxSize()
             .focusRequester(focusRequester)
-            .background(MaterialTheme.colorScheme.surface)
+            // 整体 70% 透明，设置页下方仍可看到画面
+            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.7f))
             .padding(
                 top = childPadding.top + 20.dp,
                 bottom = childPadding.bottom,

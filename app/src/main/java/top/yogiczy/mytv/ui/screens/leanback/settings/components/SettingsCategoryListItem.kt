@@ -7,7 +7,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -15,6 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.unit.dp
@@ -43,8 +43,11 @@ fun LeanbackSettingsCategoryListItem(
     androidx.tv.material3.ListItem(
         selected = false,
         onClick = { },
+        // 去掉默认选项框，仅保留焦点/选中时的轻微高亮
         colors = ListItemDefaults.colors(
-            containerColor = MaterialTheme.colorScheme.surfaceColorAtElevation(4.dp),
+            containerColor = Color.Transparent,
+            focusedContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
+            selectedContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
         ),
         headlineContent = {
             androidx.tv.material3.Text(text = headlineContent)

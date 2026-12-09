@@ -4,25 +4,264 @@
 <head>
     <meta charset="utf-8">
     <meta content="width=device-width, initial-scale=1" name="viewport">
-    <title>我的电视</title>
+    <title>IPTV直播</title>
     <link href="./index_css.css" rel="stylesheet" />
     <script src="./index_js.js"></script>
 
     <style>
-        .van-theme-dark body {
-            color: #f5f5f5;
-            background-color: black;
+        :root {
+            --brand: #4f7cff;
+            --brand-2: #7b5cff;
+            --bg: #f3f5fa;
+            --card: #ffffff;
+            --text: #1e2433;
+            --muted: #81899c;
+            --line: #e9ecf4;
+            --ok: #1eb57a;
+            --err: #e5484d;
         }
-        .ua-select {
-            width: 100%;
-            max-width: 240px;
-            padding: 6px 8px;
-            border: 1px solid #dcdee0;
-            border-radius: 6px;
+
+        .van-theme-dark {
+            --bg: #11131a;
+            --card: #1b1e28;
+            --text: #f2f4f8;
+            --muted: #9aa1b2;
+            --line: #303442;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+        }
+
+        .wrap {
+            max-width: 720px;
+            margin: 0 auto;
+            padding: 16px 16px 88px;
+        }
+
+        .hero {
+            position: relative;
+            overflow: hidden;
+            border-radius: 20px;
+            padding: 22px 20px;
+            background: linear-gradient(135deg, var(--brand), var(--brand-2));
+            color: #fff;
+            box-shadow: 0 10px 26px rgba(79, 124, 255, .25);
+        }
+
+        .hero::after {
+            content: "";
+            position: absolute;
+            right: -44px;
+            top: -58px;
+            width: 180px;
+            height: 180px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, .12);
+        }
+
+        .hero h1 {
+            position: relative;
+            margin: 0;
+            font-size: 26px;
+            font-weight: 700;
+            letter-spacing: .5px;
+        }
+
+        .hero .repo {
+            position: relative;
+            margin-top: 8px;
+            font-size: 12px;
+            opacity: .82;
+            word-break: break-all;
+        }
+
+        .hero .badge {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            margin-top: 12px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, .18);
+            font-size: 12px;
+        }
+
+        .hero .badge i {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: #6ff0b6;
+        }
+
+        .notice {
+            margin-top: 14px;
+            padding: 12px 14px;
+            border: 1px solid rgba(240, 160, 32, .3);
+            border-radius: 14px;
+            background: rgba(240, 160, 32, .09);
+            color: #a76a00;
+            font-size: 12.5px;
+            line-height: 1.7;
+        }
+
+        .van-theme-dark .notice {
+            color: #ffc76b;
+        }
+
+        .panel {
+            margin-top: 14px;
+            border-radius: 16px;
+            background: var(--card);
+            box-shadow: 0 6px 20px rgba(30, 36, 51, .06);
+            overflow: hidden;
+        }
+
+        .panel-hd {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 15px 16px 8px;
+            font-size: 15px;
+            font-weight: 650;
+        }
+
+        .panel-hd .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--brand), var(--brand-2));
+        }
+
+        .panel-hd .hint {
+            margin-left: auto;
+            font-size: 11px;
+            font-weight: 400;
+            color: var(--muted);
+        }
+
+        .panel-bd {
+            padding: 2px 16px 16px;
+        }
+
+        .panel-bd .van-cell {
+            padding: 10px 0;
             background: transparent;
-            color: inherit;
+        }
+
+        .panel-bd .van-cell:not(:last-child)::after {
+            border-bottom-color: var(--line);
+        }
+
+        .panel-bd .van-cell__title {
             font-size: 14px;
         }
+
+        .panel-bd .van-cell__label {
+            margin-top: 3px;
+            font-size: 12px;
+            color: var(--muted);
+            white-space: normal;
+        }
+
+        .panel-bd .van-cell__value {
+            font-size: 13px;
+            color: var(--muted);
+        }
+
+        .field-label {
+            margin: 12px 0 7px;
+            font-size: 12.5px;
+            color: var(--muted);
+        }
+
+        .url-field.van-cell {
+            padding: 9px 11px !important;
+            border: 1px solid var(--line);
+            border-radius: 11px;
+            background: var(--bg);
+        }
+
+        .url-field .van-field__control {
+            font-size: 13px;
+            color: var(--text);
+        }
+
+        .push-btn.van-button {
+            height: 38px;
+            margin-top: 10px;
+            border: none;
+            border-radius: 11px;
+            background: linear-gradient(90deg, var(--brand), var(--brand-2));
+            color: #fff;
+            font-size: 14px;
+            font-weight: 600;
+            box-shadow: 0 4px 12px rgba(79, 124, 255, .22);
+        }
+
+        .ghost-btn.van-button {
+            height: 34px;
+            border-radius: 10px;
+            border: 1px solid var(--line);
+            background: var(--bg);
+            color: var(--muted);
+            font-size: 12px;
+        }
+
+        .btn-row {
+            display: flex;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .btn-row .push-btn.van-button {
+            flex: 1;
+        }
+
+        .ua-select {
+            width: 100%;
+            height: 38px;
+            padding: 0 10px;
+            border: 1px solid var(--line);
+            border-radius: 11px;
+            background: var(--bg);
+            color: var(--text);
+            font-size: 13px;
+        }
+
+        .val {
+            font-size: 13px;
+            color: var(--text);
+            word-break: break-all;
+            text-align: right;
+        }
+
+        .log-item {
+            padding: 10px 0;
+            border-bottom: 1px solid var(--line);
+            font-size: 13px;
+        }
+
+        .log-item:last-child {
+            border-bottom: none;
+        }
+
+        .log-meta {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+            color: var(--muted);
+            font-size: 11px;
+        }
+
+        .log-msg {
+            margin-top: 4px;
+            word-break: break-all;
+        }
+
         .push-dialog-mask {
             position: fixed;
             inset: 0;
@@ -30,185 +269,239 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            background: rgba(0, 0, 0, 0.5);
+            background: rgba(12, 16, 28, .45);
+            backdrop-filter: blur(3px);
         }
+
         .push-dialog {
-            width: 80%;
-            max-width: 320px;
-            padding: 20px;
-            border-radius: 12px;
-            background: #fff;
-            color: #323233;
+            width: 82%;
+            max-width: 330px;
+            padding: 22px 20px 18px;
+            border-radius: 18px;
+            background: var(--card);
+            color: var(--text);
             text-align: center;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, .2);
         }
-        .van-theme-dark .push-dialog {
-            background: #1a1a1a;
-            color: #f5f5f5;
-        }
+
         .push-dialog-title {
             font-size: 17px;
-            font-weight: 600;
-            margin-bottom: 12px;
+            font-weight: 700;
         }
+
+        .push-dialog-icon {
+            margin: 10px auto 4px;
+            width: 44px;
+            height: 44px;
+            line-height: 44px;
+            border-radius: 50%;
+            font-size: 24px;
+            color: #fff;
+            background: var(--ok);
+        }
+
+        .push-dialog-icon.fail {
+            background: var(--err);
+        }
+
         .push-dialog-message {
-            font-size: 15px;
-            margin-bottom: 20px;
+            font-size: 14px;
+            margin: 10px 0 18px;
         }
-        .push-dialog-message.ok { color: #07c160; }
-        .push-dialog-message.fail { color: #ee0a24; }
+
+        .push-dialog-message.ok {
+            color: var(--ok);
+        }
+
+        .push-dialog-message.fail {
+            color: var(--err);
+        }
+
         .push-dialog-btn {
             width: 100%;
-            padding: 10px;
+            height: 38px;
             border: none;
-            border-radius: 6px;
-            background: #1989fa;
+            border-radius: 11px;
+            background: linear-gradient(90deg, var(--brand), var(--brand-2));
             color: #fff;
-            font-size: 15px;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .footer {
+            margin-top: 18px;
+            text-align: center;
+            color: var(--muted);
+            font-size: 11px;
         }
     </style>
 </head>
 
 <body>
-    <div class="min-h-100vh py-46px" id="app">
+    <div id="app">
         <van-config-provider :theme="isDark ? 'dark' : undefined">
-            <template v-if="settings">
-                <div class="p-20px pt-0">
-                    <div class="ml-16px text-32px">{{ settings.appTitle }}</div>
-                    <div class="ml-16px text-gray text-14px">{{ settings.appRepo }}</div>
+            <div class="wrap" v-if="settings">
+                <div class="hero">
+                    <h1>{{ settings.appTitle }}</h1>
+                    <div class="repo">{{ settings.appRepo }}</div>
+                    <div class="badge"><i></i> 网页推送设置 · 已连接</div>
+                </div>
+
+                <div class="notice">
+                    修改前请先关闭电视端设置界面，避免冲突。<br>
+                    推送后部分设置需重启应用生效。
                 </div>
 
                 <template v-if="tabActive === 'config'">
-                    <van-cell-group inset title="通知">
-                        <van-cell title="修改之前请先关闭应用的设置界面，否则会有冲突"></van-cell>
-                        <van-cell title="以下设置修改后，需要重启应用生效"></van-cell>
-                    </van-cell-group>
+                    <section class="panel">
+                        <div class="panel-hd"><span class="dot"></span>直播源<span class="hint">m3u / tvbox</span></div>
+                        <div class="panel-bd">
+                            <div class="field-label">自定义直播源地址（留空恢复默认）</div>
+                            <van-field class="url-field" v-model="settings.iptvSourceUrl" type="textarea" rows="3"
+                                placeholder="请输入直播源地址，例如 http://192.168.1.5:2080/m3u/m3u.m3u" />
+                            <van-button class="push-btn" type="primary" block @click="pushIptvSource">推送到 IPTV直播</van-button>
+                        </div>
+                    </section>
 
-                    <van-cell-group inset title="直播源">
-                        <van-cell title="自定义直播源" label="支持m3u链接与tvbox链接；置为空时恢复默认">
-                            <template #value>
-                                <van-field class="!p-0" placeholder="请输入直播源地址"
-                                    v-model="settings.iptvSourceUrl" type="textarea" rows="2"
-                                    @blur="pushIptvSource" @keyup.enter="pushIptvSource" />
-                            </template>
-                        </van-cell>
-                    </van-cell-group>
+                    <section class="panel">
+                        <div class="panel-hd"><span class="dot"></span>节目单<span class="hint">xml / xml.gz</span></div>
+                        <div class="panel-bd">
+                            <div class="field-label">自定义节目单地址（留空恢复默认）</div>
+                            <van-field class="url-field" v-model="settings.epgXmlUrl" type="textarea" rows="3"
+                                placeholder="请输入节目单地址，例如 http://127.0.0.1:8000/epg.xml.gz" />
+                            <van-button class="push-btn" type="primary" block @click="pushEpgXml">推送到 IPTV直播</van-button>
+                        </div>
+                    </section>
 
-                    <van-cell-group inset title="节目单">
-                        <van-cell title="自定义节目单" label="支持xml、xml.gz格式；置为空时恢复默认">
-                            <template #value>
-                                <van-field class="!p-0" placeholder="请输入节目单地址"
-                                    v-model="settings.epgXmlUrl" type="textarea" rows="2"
-                                    @blur="pushEpgXml" @keyup.enter="pushEpgXml" />
+                    <section class="panel">
+                        <div class="panel-hd"><span class="dot"></span>播放器<span class="hint">User-Agent</span></div>
+                        <div class="panel-bd">
+                            <van-cell title="自定义 UA" label="选择预设后自动推送，自定义请填下方输入框">
+                                <template #value>
+                                    <select class="ua-select" v-model="uaPreset" @change="onUaPresetChange">
+                                        <option v-for="preset in uaPresets" :key="preset.value" :value="preset.value">
+                                            {{ preset.label }}
+                                        </option>
+                                    </select>
+                                </template>
+                            </van-cell>
+                            <template v-if="uaPreset === '__custom__'">
+                                <div class="field-label">自定义 User-Agent</div>
+                                <van-field class="url-field" v-model="customUserAgent" type="textarea" rows="2"
+                                    placeholder="请输入完整 User-Agent" />
                             </template>
-                        </van-cell>
-                    </van-cell-group>
+                            <div class="field-label">当前值</div>
+                            <div class="val">{{ settings.videoPlayerUserAgent || '未设置' }}</div>
+                            <van-button class="push-btn" type="primary" block @click="pushUserAgent">推送到 IPTV直播</van-button>
+                        </div>
+                    </section>
 
-                    <van-cell-group inset title="播放器">
-                        <van-cell title="自定义UA" label="选择内置预设后自动推送">
-                            <template #value>
-                                <select class="ua-select" v-model="uaPreset" @change="pushUserAgent">
-                                    <option v-for="preset in uaPresets" :key="preset.value" :value="preset.value">
-                                        {{ preset.label }}
-                                    </option>
-                                </select>
-                            </template>
-                        </van-cell>
-                    </van-cell-group>
-
-                    <van-cell-group inset title="调试">
-                        <van-cell title="上传apk">
-                            <template #extra>
-                                <van-uploader :after-read="uploaderAfterRead" accept=".apk" />
-                            </template>
-                        </van-cell>
-                    </van-cell-group>
+                    <section class="panel">
+                        <div class="panel-hd"><span class="dot"></span>上传 APK<span class="hint">应用内升级</span></div>
+                        <div class="panel-bd">
+                            <van-cell title="上传本地 APK" label="上传后可在电视端更新安装">
+                                <template #extra>
+                                    <van-uploader :after-read="uploaderAfterRead" accept=".apk" />
+                                </template>
+                            </van-cell>
+                        </div>
+                    </section>
                 </template>
 
                 <template v-else-if="tabActive === 'diag'">
-                    <van-cell-group inset title="播放器">
-                        <van-cell title="刷新" is-link @click="refreshDiagnostics" />
-                        <van-cell v-if="diagnostics" title="地址" :label="diagnostics.player.url" />
-                        <van-cell v-if="diagnostics" title="协议 / 分辨率"
-                                  :value="diagnostics.player.contentType + ' / ' + diagnostics.player.videoWidth + 'x' + diagnostics.player.videoHeight" />
-                        <van-cell v-if="diagnostics" title="帧率 / 视频解码器"
-                                  :label="diagnostics.player.videoFrameRate + ' fps · ' + diagnostics.player.videoDecoder" />
-                        <van-cell v-if="diagnostics" title="音频 / 解码器"
-                                  :label="diagnostics.player.audioMimeType + ' · ' + diagnostics.player.audioDecoder" />
-                        <van-cell v-if="diagnostics" title="解码策略"
-                                  :value="diagnostics.player.decoderMode + (diagnostics.player.audioPassthrough ? ' · 直通' : '')" />
-                        <van-cell v-if="diagnostics" title="自动刷新率"
-                                  :value="diagnostics.player.autoFrameRate ? '开启' : '关闭'" />
-                    </van-cell-group>
+                    <section class="panel">
+                        <div class="panel-hd"><span class="dot"></span>播放器诊断
+                            <span class="hint"><van-button class="ghost-btn" size="mini" @click="refreshDiagnostics">刷新</van-button></span>
+                        </div>
+                        <div class="panel-bd" v-if="diagnostics">
+                            <van-cell title="播放地址" :label="diagnostics.player.url" />
+                            <van-cell title="协议 / 分辨率"
+                                :value="diagnostics.player.contentType + ' / ' + diagnostics.player.videoWidth + 'x' + diagnostics.player.videoHeight" />
+                            <van-cell title="帧率 / 视频解码器"
+                                :label="diagnostics.player.videoFrameRate + ' fps · ' + diagnostics.player.videoDecoder" />
+                            <van-cell title="音频 / 解码器"
+                                :label="diagnostics.player.audioMimeType + ' · ' + diagnostics.player.audioDecoder" />
+                            <van-cell title="解码策略"
+                                :value="diagnostics.player.decoderMode + (diagnostics.player.audioPassthrough ? ' · 直通' : '')" />
+                            <van-cell title="自动刷新率" :value="diagnostics.player.autoFrameRate ? '开启' : '关闭'" />
+                        </div>
+                    </section>
 
-                    <van-cell-group inset title="设备">
-                        <van-cell v-if="diagnostics" title="机型"
-                                  :value="diagnostics.device + ' / Android ' + diagnostics.appVersion" />
-                        <van-cell v-if="diagnostics" title="运行时间"
-                                  :value="Math.floor(diagnostics.uptimeSeconds / 60) + ' 分钟'" />
-                        <van-cell v-if="diagnostics" title="内存"
-                                  :label="'Java ' + diagnostics.javaHeapUsedMb + 'MB · Native ' + diagnostics.nativeHeapUsedMb + 'MB · 可用 ' + diagnostics.availableMemoryMb + 'MB'" />
-                        <van-cell v-if="diagnostics" title="缓存"
-                                  :value="diagnostics.cacheFiles + ' 个文件 / ' + diagnostics.cacheSizeMb + 'MB'" />
-                    </van-cell-group>
+                    <section class="panel">
+                        <div class="panel-hd"><span class="dot"></span>设备</div>
+                        <div class="panel-bd" v-if="diagnostics">
+                            <van-cell title="机型" :value="diagnostics.device + ' / Android ' + diagnostics.appVersion" />
+                            <van-cell title="运行时间" :value="Math.floor(diagnostics.uptimeSeconds / 60) + ' 分钟'" />
+                            <van-cell title="内存"
+                                :label="'Java ' + diagnostics.javaHeapUsedMb + 'MB · Native ' + diagnostics.nativeHeapUsedMb + 'MB · 可用 ' + diagnostics.availableMemoryMb + 'MB'" />
+                            <van-cell title="缓存" :value="diagnostics.cacheFiles + ' 个文件 / ' + diagnostics.cacheSizeMb + 'MB'" />
+                        </div>
+                    </section>
 
-                    <van-cell-group inset title="配置">
-                        <van-cell title="上传本地 M3U 源">
-                            <template #extra>
-                                <van-uploader :after-read="uploadM3u" accept=".m3u,.txt" />
-                            </template>
-                        </van-cell>
-                        <van-cell title="备份配置" is-link @click="downloadBackup" />
-                        <van-cell title="恢复配置">
-                            <template #extra>
-                                <van-uploader :after-read="restoreBackup" accept=".json" />
-                            </template>
-                        </van-cell>
-                    </van-cell-group>
+                    <section class="panel">
+                        <div class="panel-hd"><span class="dot"></span>配置</div>
+                        <div class="panel-bd">
+                            <van-cell title="上传本地 M3U 源" label="直接推送到电视端">
+                                <template #extra>
+                                    <van-uploader :after-read="uploadM3u" accept=".m3u,.txt" />
+                                </template>
+                            </van-cell>
+                            <van-cell title="备份配置" is-link @click="downloadBackup" />
+                            <van-cell title="恢复配置" label="从备份 JSON 恢复">
+                                <template #extra>
+                                    <van-uploader :after-read="restoreBackup" accept=".json" />
+                                </template>
+                            </van-cell>
+                        </div>
+                    </section>
                 </template>
 
                 <template v-else-if="tabActive === 'log'">
-                    <van-list>
-                        <van-cell v-for="item in settings.logHistory" :key="item.time" :label="item.cause">
-                            <template #title>
-                                <div class="flex flex-col gap-1">
-                                    <div class="flex gap-1 items-center">
-                                        <van-tag plain>{{ item.tag }}</van-tag>
-                                        <van-tag plain>{{ item.level }}</van-tag>
-                                    </div>
-                                    <span>{{ item.message }}</span>
+                    <section class="panel">
+                        <div class="panel-hd"><span class="dot"></span>运行日志<span class="hint">仅当次启动</span></div>
+                        <div class="panel-bd">
+                            <div class="log-item" v-for="item in settings.logHistory" :key="item.time">
+                                <div class="log-meta">
+                                    <van-tag plain>{{ item.tag }}</van-tag>
+                                    <van-tag plain>{{ item.level }}</van-tag>
+                                    <span>{{ dayjs(item.time).format('HH:mm:ss') }}</span>
                                 </div>
-                            </template>
-
-                            <template #extra>
-                                <span text="gray">{{ dayjs(item.time).format('HH:mm:ss') }}</span>
-                            </template>
-                        </van-cell>
-                    </van-list>
+                                <div class="log-msg">{{ item.message }}</div>
+                                <div class="log-msg" v-if="item.cause" style="color:var(--err)">{{ item.cause }}</div>
+                            </div>
+                            <div v-if="!settings.logHistory || !settings.logHistory.length" class="field-label">暂无日志</div>
+                        </div>
+                    </section>
                 </template>
 
-                <div v-if="pushResult" class="push-dialog-mask" @click.self="pushResult = null">
-                    <div class="push-dialog">
-                        <div class="push-dialog-title">推送结果</div>
-                        <div class="push-dialog-message" :class="pushResult.success ? 'ok' : 'fail'">
-                            {{ pushResult.success ? '推送成功，需重启生效' : '推送失败' }}
-                        </div>
-                        <button class="push-dialog-btn" @click="pushResult = null">关闭</button>
-                    </div>
-                </div>
-
-                <van-tabbar v-model="tabActive">
-                <van-tabbar-item name="config" icon="tv-o">配置</van-tabbar-item>
-                <van-tabbar-item name="diag" icon="info-o">诊断</van-tabbar-item>
-                <van-tabbar-item name="log" icon="list-switch">日志</van-tabbar-item>
-                </van-tabbar>
-            </template>
+                <div class="footer">IPTV直播 · NB风起</div>
+            </div>
 
             <van-empty image="network" v-else />
+
+            <van-tabbar v-model="tabActive" fixed placeholder>
+                <van-tabbar-item name="config" icon="setting-o">配置</van-tabbar-item>
+                <van-tabbar-item name="diag" icon="info-o">诊断</van-tabbar-item>
+                <van-tabbar-item name="log" icon="list-switch">日志</van-tabbar-item>
+            </van-tabbar>
+
+            <div v-if="pushResult" class="push-dialog-mask" @click.self="pushResult = null">
+                <div class="push-dialog">
+                    <div class="push-dialog-title">推送结果</div>
+                    <div class="push-dialog-icon" :class="pushResult.success ? '' : 'fail'">
+                        {{ pushResult.success ? '✓' : '!' }}
+                    </div>
+                    <div class="push-dialog-message" :class="pushResult.success ? 'ok' : 'fail'">
+                        {{ pushResult.success ? '已推送到 IPTV直播，重启后生效' : '推送失败，请检查服务或网络' }}
+                    </div>
+                    <button class="push-dialog-btn" @click="pushResult = null">知道了</button>
+                </div>
+            </div>
         </van-config-provider>
     </div>
 
     <script>
-        const { createApp, ref, onMounted, watch, nextTick } = Vue
+        const { createApp, ref, onMounted } = Vue
 
         //const baseUrl = "http://127.0.0.1:10481"
         const baseUrl = ""
@@ -218,7 +511,6 @@
             if (resp.status !== 200) {
                 throw new Error(`请求失败：${resp.status}`)
             }
-
             return resp
         }
 
@@ -228,9 +520,7 @@
         createApp({
             setup() {
                 const isDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
-
                 const tabActive = ref('config')
-
                 const settings = ref()
                 const diagnostics = ref()
                 const pushResult = ref(null)
@@ -240,8 +530,21 @@
                     { label: 'Chrome 电视', value: 'Mozilla/5.0 (Linux; Android 12; Android TV) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36' },
                     { label: 'Chrome 手机', value: 'Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36' },
                     { label: 'Safari', value: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15' },
+                    { label: '自定义 UA', value: '__custom__' },
                 ]
                 const uaPreset = ref('ExoPlayer')
+                const customUserAgent = ref('')
+
+                function syncUaFields() {
+                    const ua = settings.value && settings.value.videoPlayerUserAgent
+                    if (ua && !uaPresets.some(p => p.value === ua && p.value !== '__custom__')) {
+                        uaPreset.value = '__custom__'
+                        customUserAgent.value = ua
+                    } else {
+                        uaPreset.value = ua || 'ExoPlayer'
+                        customUserAgent.value = ''
+                    }
+                }
 
                 async function refreshDiagnostics() {
                     try {
@@ -273,7 +576,7 @@
                         const blob = new Blob([data], { type: 'application/json' })
                         const a = document.createElement('a')
                         a.href = URL.createObjectURL(blob)
-                        a.download = 'mytv-backup.json'
+                        a.download = 'iptv-backup.json'
                         a.click()
                         URL.revokeObjectURL(a.href)
                     } catch (e) {
@@ -300,13 +603,12 @@
                     }
                 }
 
-                // 推送设置并以对话框反馈结果：成功提示需重启生效，失败显示推送失败
                 async function confirmSettings(mutate) {
                     try {
                         if (mutate) mutate()
                         vant.showLoadingToast({ message: '推送中...', forbidClick: true, duration: 0 })
                         await requestApi('/api/settings', {
-                            method: "POST",
+                            method: 'POST',
                             body: JSON.stringify({ ...settings.value, logHistory: undefined }),
                             headers: { 'Content-Type': 'application/json' }
                         })
@@ -332,24 +634,32 @@
                     })
                 }
 
-                function pushUserAgent() {
-                    confirmSettings(() => {
-                        settings.value.videoPlayerUserAgent = uaPreset.value
-                    })
+                function onUaPresetChange() {
+                    if (uaPreset.value !== '__custom__') pushUserAgent()
                 }
+
+                function pushUserAgent() {
+                    const ua = uaPreset.value === '__custom__' ? customUserAgent.value.trim() : uaPreset.value
+                    if (!ua) {
+                        vant.showFailToast('请输入自定义 UA')
+                        return
+                    }
+                    confirmSettings(() => { settings.value.videoPlayerUserAgent = ua })
+                }
+
                 async function refreshSettings() {
                     try {
                         vant.showLoadingToast({ message: '加载中...', forbidClick: true, duration: 0 })
                         settings.value = await (await requestApi('/api/settings')).json()
-                        settings.value.logHistory = settings.value.logHistory.reverse()
-                        uaPreset.value = settings.value.videoPlayerUserAgent || 'ExoPlayer'
+                        settings.value.logHistory = (settings.value.logHistory || []).reverse()
+                        syncUaFields()
                         vant.closeToast()
                     } catch (e) {
+                        vant.closeToast()
                         vant.showFailToast('无法获取设置')
                         console.error(e)
                     }
                 }
-
 
                 onMounted(async () => {
                     await refreshSettings()
@@ -358,12 +668,14 @@
 
                 async function uploaderAfterRead(file) {
                     try {
-                        vant.showLoadingToast({ message: '加载中...', forbidClick: true, duration: 0 })
+                        vant.showLoadingToast({ message: '上传中...', forbidClick: true, duration: 0 })
                         const formData = new FormData()
                         formData.append('filename', file.file)
                         await requestApi('/api/upload/apk', { method: "POST", body: formData })
                         vant.closeToast()
+                        vant.showSuccessToast('APK 已上传')
                     } catch (e) {
+                        vant.closeToast()
                         vant.showFailToast('上传apk失败')
                         console.error(e)
                     }
@@ -378,10 +690,12 @@
                     pushResult,
                     uaPresets,
                     uaPreset,
+                    customUserAgent,
                     confirmSettings,
                     pushIptvSource,
                     pushEpgXml,
                     pushUserAgent,
+                    onUaPresetChange,
                     uploaderAfterRead,
                     refreshDiagnostics,
                     uploadM3u,

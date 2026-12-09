@@ -1,30 +1,44 @@
 package top.yogiczy.mytv.ui.screens.leanback.settings.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.tv.foundation.lazy.list.TvLazyColumn
 import androidx.tv.foundation.lazy.list.TvLazyListState
 import androidx.tv.foundation.lazy.list.items
+import androidx.tv.material3.ListItemDefaults
 import top.yogiczy.mytv.data.utils.Constants
 import top.yogiczy.mytv.ui.screens.leanback.components.LeanbackQrcodeDialog
 import top.yogiczy.mytv.ui.screens.leanback.settings.LeanbackSettingsViewModel
@@ -64,20 +78,26 @@ fun LeanbackSettingsCategoryVideoPlayer(
         contentPadding = PaddingValues(vertical = 10.dp),
     ) {
         item {
+            var showAspectRatioMenu by remember { mutableStateOf(false) }
+
             LeanbackSettingsCategoryListItem(
                 headlineContent = "全局画面比例",
+                supportingContent = "短按打开右侧菜单选择",
                 trailingContent = when (settingsViewModel.videoPlayerAspectRatio) {
                     SP.VideoPlayerAspectRatio.ORIGINAL -> "原始"
                     SP.VideoPlayerAspectRatio.SIXTEEN_NINE -> "16:9"
                     SP.VideoPlayerAspectRatio.FOUR_THREE -> "4:3"
                     SP.VideoPlayerAspectRatio.AUTO -> "自动拉伸"
                 },
-                onSelected = {
-                    settingsViewModel.videoPlayerAspectRatio =
-                        SP.VideoPlayerAspectRatio.entries.let {
-                            it[(it.indexOf(settingsViewModel.videoPlayerAspectRatio) + 1) % it.size]
-                        }
-                },
+                onSelected = { showAspectRatioMenu = true },
+            )
+
+            // 参考线路选择：右侧弹出菜单，不再短按循环切换
+            LeanbackSettingsAspectRatioMenu(
+                showMenuProvider = { showAspectRatioMenu },
+                onDismissRequest = { showAspectRatioMenu = false },
+                currentProvider = { settingsViewModel.videoPlayerAspectRatio },
+                onSelected = { settingsViewModel.videoPlayerAspectRatio = it },
             )
         }
 
@@ -168,6 +188,100 @@ fun LeanbackSettingsCategoryVideoPlayer(
                 currentUserAgentProvider = { settingsViewModel.videoPlayerUserAgent },
                 onSelected = { settingsViewModel.videoPlayerUserAgent = it },
             )
+        }
+    }
+}
+
+@Composable
+private fun LeanbackSettingsAspectRatioMenu(
+    modifier: Modifier = Modifier,
+    showMenuProvider: () -> Boolean = { false },
+    onDismissRequest: () -> Unit = {},
+    currentProvider: () -> SP.VideoPlayerAspectRatio = { SP.VideoPlayerAspectRatio.ORIGINAL },
+    onSelected: (SP.VideoPlayerAspectRatio) -> Unit = {},
+) {
+    if (!showMenuProvider()) return
+
+    val options = listOf(
+        SP.VideoPlayerAspectRatio.ORIGINAL to "原始",
+        SP.VideoPlayerAspectRatio.SIXTEEN_NINE to "16:9",
+        SP.VideoPlayerAspectRatio.FOUR_THREE to "4:3",
+        SP.VideoPlayerAspectRatio.AUTO to "自动拉伸",
+    )
+
+    Dialog(
+        onDismissRequest = onDismissRequest,
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            dismissOnClickOutside = true,
+            dismissOnBackPress = true,
+        ),
+    ) {
+        val dialogWindowProvider = LocalView.current.parent as? DialogWindowProvider
+        SideEffect {
+            dialogWindowProvider?.window?.setDimAmount(0.25f)
+        }
+
+        Box(
+            modifier = modifier
+                .fillMaxSize()
+                .padding(vertical = 48.dp, horizontal = 48.dp),
+            contentAlignment = Alignment.CenterEnd,
+        ) {
+            Column(
+                modifier = Modifier
+                    .background(
+                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.7f),
+                        shape = MaterialTheme.shapes.medium,
+                    )
+                    .width(240.dp)
+                    .wrapContentHeight()
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(text = "全局画面比例", style = MaterialTheme.typography.titleMedium)
+
+                var hasFocused by remember { mutableStateOf(false) }
+                options.forEach { (ratio, label) ->
+                    val focusRequester = remember { FocusRequester() }
+                    var isFocused by remember { mutableStateOf(false) }
+
+                    LaunchedEffect(Unit) {
+                        if (ratio == currentProvider() && !hasFocused) {
+                            hasFocused = true
+                            focusRequester.requestFocus()
+                        }
+                    }
+
+                    androidx.tv.material3.ListItem(
+                        modifier = Modifier
+                            .focusRequester(focusRequester)
+                            .onFocusChanged { isFocused = it.isFocused || it.hasFocus }
+                            .handleLeanbackKeyEvents(
+                                onSelect = {
+                                    if (isFocused) {
+                                        onDismissRequest()
+                                        onSelected(ratio)
+                                    } else focusRequester.requestFocus()
+                                },
+                            ),
+                        selected = ratio == currentProvider(),
+                        onClick = {},
+                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                        headlineContent = { androidx.tv.material3.Text(text = label) },
+                        trailingContent = {
+                            if (ratio == currentProvider()) {
+                                androidx.tv.material3.Icon(
+                                    Icons.Default.CheckCircle,
+                                    contentDescription = "checked",
+                                )
+                            }
+                        },
+                    )
+                }
+
+                Text(text = "短按选择", style = MaterialTheme.typography.labelMedium)
+            }
         }
     }
 }
