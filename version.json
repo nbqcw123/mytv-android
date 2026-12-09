@@ -1,10 +1,10 @@
 {
-  "tag_name": "v1.6.9",
-  "body": "### 优化\n- 网页推送页重新设计：修正浏览器标题为「IPTV直播」；直播源、节目单、播放器均增加「推送到 IPTV直播」按钮；新增自定义 UA 输入框，修复自定义 UA 在下拉框中显示为空的问题。\n- 设置页整体改为 70% 透明显示，去掉选项外框，仅保留焦点高亮。\n- 「全局画面比例」改为右侧弹出菜单选择，不再短按循环切换。\n- 移除设置中无用的「更新」分类（应用页的检查更新入口保留）。",
+  "tag_name": "v1.6.10",
+  "body": "### 优化\n- 快捷面板的「画面比例」按钮改为与「多线路」一致的右侧选择菜单：自动拉伸 / 16:9 / 4:3 / 原始，短按选中立即生效。\n- 设置页的「全局画面比例」同样使用右侧菜单，两处交互统一。\n- 网页推送改为按模块单独提交：直播源、节目单、播放器互不影响，未推送的输入不会被其它按钮一起提交。",
   "assets": [
     {
-      "name": "mytv-android-release.apk-1.6.9.apk",
-      "browser_download_url": "https://github.com/nbqcw123/mytv-android/releases/download/v1.6.9/mytv-android-release.apk-1.6.9.apk"
+      "name": "mytv-android-release.apk-1.6.10.apk",
+      "browser_download_url": "https://github.com/nbqcw123/mytv-android/releases/download/v1.6.10/mytv-android-release.apk-1.6.10.apk"
     }
   ]
 }
