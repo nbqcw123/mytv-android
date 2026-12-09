@@ -34,8 +34,9 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.launch
 import top.yogiczy.mytv.data.repositories.epg.EpgRepository
+import top.yogiczy.mytv.data.repositories.iptv.IptvRepository
 import top.yogiczy.mytv.data.utils.Constants
-import top.yogiczy.mytv.ui.screens.leanback.components.LeanbackQrcodeDialog
+import top.yogiczy.mytv.ui.screens.leanback.components.LeanbackAddSourceDialog
 import top.yogiczy.mytv.ui.screens.leanback.settings.LeanbackSettingsViewModel
 import top.yogiczy.mytv.ui.screens.leanback.toast.LeanbackToastState
 import top.yogiczy.mytv.ui.theme.LeanbackTheme
@@ -50,6 +51,11 @@ fun LeanbackSettingsCategoryEpg(
     settingsViewModel: LeanbackSettingsViewModel = viewModel(),
 ) {
     val coroutineScope = rememberCoroutineScope()
+    var discoveredEpgUrl by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(Unit) {
+        discoveredEpgUrl = IptvRepository().discoverEpgUrl()
+    }
 
     TvLazyColumn(
         modifier = modifier,
@@ -117,6 +123,7 @@ fun LeanbackSettingsCategoryEpg(
                     }.toImmutableList()
                 },
                 currentEpgXmlUrlProvider = { settingsViewModel.epgXmlUrl },
+                discoveredEpgUrlProvider = { discoveredEpgUrl },
                 onSelected = {
                     showDialog = false
                     if (settingsViewModel.epgXmlUrl != it) {
@@ -126,6 +133,12 @@ fun LeanbackSettingsCategoryEpg(
                 },
                 onDeleted = {
                     settingsViewModel.epgXmlUrlHistoryList -= it
+                },
+                onAddSource = { url ->
+                    settingsViewModel.epgXmlUrlHistoryList += url
+                    settingsViewModel.epgXmlUrl = url
+                    coroutineScope.launch { EpgRepository().clearCache() }
+                    LeanbackToastState.I.showToast("已添加节目单")
                 }
             )
         }
@@ -150,12 +163,19 @@ private fun LeanbackSettingsEpgSourceHistoryDialog(
     onDismissRequest: () -> Unit = {},
     epgXmlUrlHistoryProvider: () -> ImmutableList<String> = { persistentListOf() },
     currentEpgXmlUrlProvider: () -> String = { Constants.EPG_XML_URL },
+    discoveredEpgUrlProvider: () -> String? = { null },
     onSelected: (String) -> Unit = {},
     onDeleted: (String) -> Unit = {},
+    onAddSource: (String) -> Unit = {},
 ) {
     val epgXmlUrlHistory = listOf(Constants.EPG_XML_URL) + epgXmlUrlHistoryProvider()
+    val discoveredEpgUrl = discoveredEpgUrlProvider()
+    // 直播源内嵌节目单作为只读候选项，去重后合并进列表
+    val allSources = epgXmlUrlHistory + listOfNotNull(discoveredEpgUrl)
+        .filter { it !in epgXmlUrlHistory }
     val currentEpgXmlUrl = currentEpgXmlUrlProvider()
     fun sourceName(url: String): String {
+        if (url == discoveredEpgUrl) return "直播源内嵌节目单"
         val index = epgXmlUrlHistory.indexOf(url)
         return if (index <= 0) "默认节目单" else "自定义节目单$index"
     }
@@ -172,12 +192,12 @@ private fun LeanbackSettingsEpgSourceHistoryDialog(
 
                 TvLazyColumn(
                     state = TvLazyListState(
-                        max(0, epgXmlUrlHistory.indexOf(currentEpgXmlUrl) - 2),
+                        max(0, allSources.indexOf(currentEpgXmlUrl) - 2),
                     ),
                     contentPadding = PaddingValues(vertical = 4.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    items(epgXmlUrlHistory) { url ->
+                    items(allSources) { url ->
                         val focusRequester = remember { FocusRequester() }
                         var isFocused by remember { mutableStateOf(false) }
 
@@ -198,8 +218,10 @@ private fun LeanbackSettingsEpgSourceHistoryDialog(
                                         else focusRequester.requestFocus()
                                     },
                                     onLongSelect = {
-                                        if (isFocused) onDeleted(url)
-                                        else focusRequester.requestFocus()
+                                        if (isFocused) {
+                                            // 直播源内嵌节目单是只读候选项，不写入历史，禁止删除
+                                            if (url != discoveredEpgUrl) onDeleted(url)
+                                        } else focusRequester.requestFocus()
                                     }
                                 ),
                             selected = currentEpgXmlUrl == url,
@@ -251,12 +273,15 @@ private fun LeanbackSettingsEpgSourceHistoryDialog(
                             },
                         )
 
-                        LeanbackQrcodeDialog(
-                            text = HttpServer.serverUrl,
-                            description = "扫码前往设置页面",
-                            showUrl = true,
+                        LeanbackAddSourceDialog(
+                            title = "添加节目单",
+                            serverUrl = HttpServer.serverUrl,
                             showDialogProvider = { showDialog },
                             onDismissRequest = { showDialog = false },
+                            onSubmit = { url ->
+                                showDialog = false
+                                onAddSource(url)
+                            },
                         )
                     }
                 }

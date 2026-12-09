@@ -16,6 +16,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -127,6 +128,8 @@ object HttpServer : Loggable() {
     }
 
     private fun handleGetSettings(response: AsyncHttpServerResponse) {
+        // 直播源 M3U 内嵌的 x-tvg-url 作为可发现的节目单地址返回给网页端
+        val discoveredEpgUrl = runBlocking { IptvRepository().discoverEpgUrl() } ?: ""
         wrapResponse(response).apply {
             setContentType("application/json")
             send(
@@ -137,6 +140,7 @@ object HttpServer : Loggable() {
                         iptvSourceUrl = SP.iptvSourceUrl,
                         epgXmlUrl = SP.epgXmlUrl,
                         videoPlayerUserAgent = SP.videoPlayerUserAgent,
+                        discoveredEpgUrl = discoveredEpgUrl,
                         logHistory = Logger.history,
                     )
                 )
@@ -334,6 +338,7 @@ private data class AllSettings(
     val iptvSourceUrl: String,
     val epgXmlUrl: String,
     val videoPlayerUserAgent: String,
+    val discoveredEpgUrl: String = "",
 
     val logHistory: List<Logger.HistoryItem>,
 )

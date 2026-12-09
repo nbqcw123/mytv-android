@@ -35,7 +35,7 @@ import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.launch
 import top.yogiczy.mytv.data.repositories.iptv.IptvRepository
 import top.yogiczy.mytv.data.utils.Constants
-import top.yogiczy.mytv.ui.screens.leanback.components.LeanbackQrcodeDialog
+import top.yogiczy.mytv.ui.screens.leanback.components.LeanbackAddSourceDialog
 import top.yogiczy.mytv.ui.screens.leanback.settings.LeanbackSettingsViewModel
 import top.yogiczy.mytv.ui.screens.leanback.toast.LeanbackToastState
 import top.yogiczy.mytv.ui.theme.LeanbackTheme
@@ -171,6 +171,12 @@ fun LeanbackSettingsCategoryIptv(
                 },
                 onDeleted = {
                     settingsViewModel.iptvSourceUrlHistoryList -= it
+                },
+                onAddSource = { url ->
+                    settingsViewModel.iptvSourceUrlHistoryList += url
+                    settingsViewModel.iptvSourceUrl = url
+                    coroutineScope.launch { IptvRepository().clearCache() }
+                    LeanbackToastState.I.showToast("已添加直播源")
                 })
         }
 
@@ -282,6 +288,7 @@ private fun LeanbackSettingsIptvSourceHistoryDialog(
     currentIptvSourceProvider: () -> String = { Constants.IPTV_SOURCE_URL },
     onSelected: (String) -> Unit = {},
     onDeleted: (String) -> Unit = {},
+    onAddSource: (String) -> Unit = {},
 ) {
     val iptvSourceHistory = listOf(Constants.IPTV_SOURCE_URL) + iptvSourceHistoryProvider()
     val currentIptvSource = currentIptvSourceProvider()
@@ -381,12 +388,15 @@ private fun LeanbackSettingsIptvSourceHistoryDialog(
                             },
                         )
 
-                        LeanbackQrcodeDialog(
-                            text = HttpServer.serverUrl,
-                            description = "扫码前往设置页面",
-                            showUrl = true,
+                        LeanbackAddSourceDialog(
+                            title = "添加直播源",
+                            serverUrl = HttpServer.serverUrl,
                             showDialogProvider = { showDialog },
                             onDismissRequest = { showDialog = false },
+                            onSubmit = { url ->
+                                showDialog = false
+                                onAddSource(url)
+                            },
                         )
                     }
                 }
