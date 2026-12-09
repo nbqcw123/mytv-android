@@ -1,10 +1,10 @@
 {
-  "tag_name": "v1.6.13",
-  "body": "### 优化\n- 「直播源内嵌节目单」升级为「跟随直播源」模式：选中后节目单地址始终取直播源当前内嵌的 x-tvg-url，切换直播源自动更新，不再固化成历史项。\n- 电视端「自定义节目单」设置项与历史节目单弹窗直接显示内嵌节目单地址；进入页面、切换直播源、打开弹窗时自动重新发现。\n- EPG 加载在跟随模式下优先使用直播源内嵌地址；网页推送页同步支持「跟随直播源 / 取消跟随」。",
+  "tag_name": "v1.6.14",
+  "body": "### 修复\n- 历史节目单弹窗现在始终显示「直播源内嵌节目单（自动跟随）」项：当前直播源未内嵌节目单时给出明确提示，不再因发现结果为空而完全看不到该入口。\n- 增强 x-tvg-url 发现能力：扫描直播源头部多行，兼容单引号、双引号与无引号写法（此前只匹配首行双引号）。\n\n### 优化\n- 局域网 WebUI 页脚显示应用版本号（如「IPTV直播 v1.6.14 · NB风起」），每次发版自动同步，无需手动修改网页。",
   "assets": [
     {
-      "name": "mytv-android-release.apk-1.6.13.apk",
-      "browser_download_url": "https://github.com/nbqcw123/mytv-android/releases/download/v1.6.13/mytv-android-release.apk-1.6.13.apk"
+      "name": "mytv-android-release.apk-1.6.14.apk",
+      "browser_download_url": "https://github.com/nbqcw123/mytv-android/releases/download/v1.6.14/mytv-android-release.apk-1.6.14.apk"
     }
   ]
 }
