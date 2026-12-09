@@ -126,17 +126,20 @@ fun LeanbackSettingsCategoryIptv(
         }
 
         item {
+            var showDialog by remember { mutableStateOf(false) }
+
             LeanbackSettingsCategoryListItem(
                 headlineContent = "直播源缓存时间",
-                supportingContent = "短按增加1小时，长按设为0小时",
+                supportingContent = "短按打开菜单选择缓存时长",
                 trailingContent = settingsViewModel.iptvSourceCacheTime.humanizeMs(),
-                onSelected = {
-                    settingsViewModel.iptvSourceCacheTime =
-                        (settingsViewModel.iptvSourceCacheTime + 1 * 1000 * 60 * 60) % (1000 * 60 * 60 * 24)
-                },
-                onLongSelected = {
-                    settingsViewModel.iptvSourceCacheTime = 0
-                },
+                onSelected = { showDialog = true },
+            )
+
+            LeanbackSettingsIptvCacheTimeDialog(
+                showDialogProvider = { showDialog },
+                onDismissRequest = { showDialog = false },
+                currentTimeProvider = { settingsViewModel.iptvSourceCacheTime },
+                onSelected = { settingsViewModel.iptvSourceCacheTime = it },
             )
         }
 
@@ -182,6 +185,91 @@ fun LeanbackSettingsCategoryIptv(
                 },
             )
         }
+    }
+}
+
+@Composable
+private fun LeanbackSettingsIptvCacheTimeDialog(
+    modifier: Modifier = Modifier,
+    showDialogProvider: () -> Boolean = { false },
+    onDismissRequest: () -> Unit = {},
+    currentTimeProvider: () -> Long = { Constants.IPTV_SOURCE_CACHE_TIME },
+    onSelected: (Long) -> Unit = {},
+) {
+    val options = listOf(
+        2L * 60 * 60 * 1000 to "2小时",
+        6L * 60 * 60 * 1000 to "6小时",
+        12L * 60 * 60 * 1000 to "12小时",
+        24L * 60 * 60 * 1000 to "24小时",
+    )
+    val currentTime = currentTimeProvider()
+
+    if (showDialogProvider()) {
+        AlertDialog(
+            properties = DialogProperties(usePlatformDefaultWidth = false),
+            modifier = modifier,
+            onDismissRequest = onDismissRequest,
+            confirmButton = { Text(text = "短按选择") },
+            title = { Text("直播源缓存时间") },
+            text = {
+                var hasFocused by remember { mutableStateOf(false) }
+                val noMatch = options.none { it.first == currentTime }
+
+                TvLazyColumn(
+                    state = TvLazyListState(
+                        max(0, options.indexOfFirst { it.first == currentTime }),
+                    ),
+                    contentPadding = PaddingValues(vertical = 4.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    items(options) { option ->
+                        val (time, label) = option
+                        val focusRequester = remember { FocusRequester() }
+                        var isFocused by remember { mutableStateOf(false) }
+
+                        LaunchedEffect(Unit) {
+                            // 旧版本可能保留 0 或自定义时长，找不到匹配项时聚焦第一项
+                            val fallback = noMatch && time == options.first().first
+                            if ((time == currentTime || fallback) && !hasFocused) {
+                                hasFocused = true
+                                focusRequester.requestFocus()
+                            }
+                        }
+
+                        androidx.tv.material3.ListItem(
+                            modifier = Modifier
+                                .focusRequester(focusRequester)
+                                .onFocusChanged { isFocused = it.isFocused || it.hasFocus }
+                                .handleLeanbackKeyEvents(
+                                    onSelect = {
+                                        if (isFocused) {
+                                            onDismissRequest()
+                                            onSelected(time)
+                                        } else focusRequester.requestFocus()
+                                    },
+                                ),
+                            selected = currentTime == time,
+                            onClick = {},
+                            headlineContent = {
+                                androidx.tv.material3.Text(
+                                    text = label,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    style = MaterialTheme.typography.titleSmall,
+                                )
+                            },
+                            trailingContent = {
+                                if (currentTime == time) {
+                                    androidx.tv.material3.Icon(
+                                        Icons.Default.CheckCircle,
+                                        contentDescription = "checked",
+                                    )
+                                }
+                            },
+                        )
+                    }
+                }
+            },
+        )
     }
 }
 
@@ -315,7 +403,7 @@ private fun LeanbackSettingsCategoryIptvPreview() {
         LeanbackSettingsCategoryIptv(
             modifier = Modifier.padding(20.dp),
             settingsViewModel = LeanbackSettingsViewModel().apply {
-                iptvSourceCacheTime = 3_600_000
+                iptvSourceCacheTime = 7_200_000
                 iptvSourceUrl = "https://iptv-org.github.io/iptv/iptv.m3u"
                 iptvSourceUrlHistoryList = setOf(
                     "https://iptv-org.github.io/iptv/iptv.m3u",
