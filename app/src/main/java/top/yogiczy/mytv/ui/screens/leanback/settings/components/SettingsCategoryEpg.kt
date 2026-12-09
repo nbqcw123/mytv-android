@@ -192,15 +192,12 @@ private fun LeanbackSettingsEpgSourceHistoryDialog(
     val epgXmlUrlHistory = listOf(Constants.EPG_XML_URL) + epgXmlUrlHistoryProvider()
     val discoveredEpgUrl = discoveredEpgUrlProvider()
     val embedded = embeddedProvider()
-    // 直播源内嵌节目单作为只读候选项，去重后合并进列表
-    val allSources = epgXmlUrlHistory + listOfNotNull(discoveredEpgUrl)
-        .filter { it !in epgXmlUrlHistory }
+    // 直播源内嵌节目单固定作为首项显示，即使当前直播源未内嵌也给出明确提示
+    val allSources = epgXmlUrlHistory
     val currentEpgXmlUrl = currentEpgXmlUrlProvider()
-    fun isSelected(url: String): Boolean =
-        if (embedded && url == discoveredEpgUrl) true else currentEpgXmlUrl == url
+    fun isSelected(url: String): Boolean = currentEpgXmlUrl == url
 
     fun sourceName(url: String): String {
-        if (url == discoveredEpgUrl) return "直播源内嵌节目单（自动跟随）"
         val index = epgXmlUrlHistory.indexOf(url)
         return if (index <= 0) "默认节目单" else "自定义节目单$index"
     }
@@ -217,7 +214,7 @@ private fun LeanbackSettingsEpgSourceHistoryDialog(
 
                 TvLazyColumn(
                     state = TvLazyListState(
-                        max(0, allSources.indexOf(if (embedded) discoveredEpgUrl else currentEpgXmlUrl) - 2),
+                        max(0, allSources.indexOf(currentEpgXmlUrl) - 1),
                     ),
                     contentPadding = PaddingValues(vertical = 4.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -239,19 +236,12 @@ private fun LeanbackSettingsEpgSourceHistoryDialog(
                                 .onFocusChanged { isFocused = it.isFocused || it.hasFocus }
                                 .handleLeanbackKeyEvents(
                                     onSelect = {
-                                        if (isFocused) {
-                                            if (url == discoveredEpgUrl && discoveredEpgUrl != null) {
-                                                onSelectEmbedded()
-                                            } else {
-                                                onSelected(url)
-                                            }
-                                        } else focusRequester.requestFocus()
+                                        if (isFocused) onSelected(url)
+                                        else focusRequester.requestFocus()
                                     },
                                     onLongSelect = {
-                                        if (isFocused) {
-                                            // 直播源内嵌节目单是只读候选项，不写入历史，禁止删除
-                                            if (url != discoveredEpgUrl) onDeleted(url)
-                                        } else focusRequester.requestFocus()
+                                        if (isFocused) onDeleted(url)
+                                        else focusRequester.requestFocus()
                                     }
                                 ),
                             selected = isSelected(url),
@@ -272,6 +262,54 @@ private fun LeanbackSettingsEpgSourceHistoryDialog(
                             },
                             trailingContent = {
                                 if (isSelected(url)) {
+                                    androidx.tv.material3.Icon(
+                                        Icons.Default.CheckCircle,
+                                        contentDescription = "checked",
+                                    )
+                                }
+                            },
+                        )
+                    }
+
+                    // 直播源内嵌节目单：固定显示，是否可用取决于当前直播源是否含 x-tvg-url
+                    item {
+                        val focusRequester = remember { FocusRequester() }
+                        var isFocused by remember { mutableStateOf(false) }
+                        val embeddedSelected = embedded && discoveredEpgUrl != null
+
+                        androidx.tv.material3.ListItem(
+                            modifier = Modifier
+                                .focusRequester(focusRequester)
+                                .onFocusChanged { isFocused = it.isFocused || it.hasFocus }
+                                .handleLeanbackKeyEvents(
+                                    onSelect = {
+                                        if (!isFocused) {
+                                            focusRequester.requestFocus()
+                                        } else if (discoveredEpgUrl == null) {
+                                            LeanbackToastState.I.showToast("当前直播源未内嵌节目单地址")
+                                        } else {
+                                            onSelectEmbedded()
+                                        }
+                                    },
+                                ),
+                            selected = embeddedSelected,
+                            onClick = {},
+                            headlineContent = {
+                                androidx.tv.material3.Text(
+                                    text = "直播源内嵌节目单（自动跟随）",
+                                    modifier = Modifier.fillMaxWidth(),
+                                    style = MaterialTheme.typography.titleSmall,
+                                )
+                            },
+                            supportingContent = {
+                                androidx.tv.material3.Text(
+                                    text = discoveredEpgUrl ?: "当前直播源未发现内嵌节目单地址（x-tvg-url）",
+                                    modifier = Modifier.fillMaxWidth(),
+                                    style = MaterialTheme.typography.labelLarge,
+                                )
+                            },
+                            trailingContent = {
+                                if (embeddedSelected) {
                                     androidx.tv.material3.Icon(
                                         Icons.Default.CheckCircle,
                                         contentDescription = "checked",

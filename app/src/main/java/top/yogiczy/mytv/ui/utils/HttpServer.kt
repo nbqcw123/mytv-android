@@ -137,6 +137,10 @@ object HttpServer : Loggable() {
                     AllSettings(
                         appTitle = Constants.APP_TITLE,
                         appRepo = Constants.APP_REPO,
+                        appVersion = runCatching {
+                            @Suppress("DEPRECATION")
+                            appContext.packageManager.getPackageInfo(appContext.packageName, 0).versionName
+                        }.getOrNull() ?: "",
                         iptvSourceUrl = SP.iptvSourceUrl,
                         epgUseEmbedded = SP.epgUseEmbedded,
                         epgXmlUrl = SP.epgXmlUrl,
@@ -341,6 +345,7 @@ object HttpServer : Loggable() {
 private data class AllSettings(
     val appTitle: String,
     val appRepo: String,
+    val appVersion: String = "",
     val iptvSourceUrl: String,
     val epgUseEmbedded: Boolean = false,
     val epgXmlUrl: String,

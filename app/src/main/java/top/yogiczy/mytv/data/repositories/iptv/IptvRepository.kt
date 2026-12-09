@@ -61,15 +61,18 @@ class IptvRepository : FileCacheRepository("iptv.txt") {
     }
 
     /**
-     * 从已缓存的 M3U 首行读取 x-tvg-url，作为 EPG 备用地址。
+     * 从已缓存的直播源头部读取 x-tvg-url，作为 EPG 备用地址。
+     * 兼容 M3U 首行参数、注释行与 tvbox 配置中的 x-tvg-url，支持单引号/双引号/无引号。
      * 不触发网络请求，只读缓存。
      */
     suspend fun discoverEpgUrl(): String? = withContext(Dispatchers.IO) {
         val data = runCatching { getCacheData() }.getOrNull() ?: return@withContext null
-        Regex("x-tvg-url=\"([^\"]+)\"")
-            .find(data.lineSequence().firstOrNull { it.startsWith("#EXTM3U") } ?: "")
-            ?.groupValues?.get(1)
-            ?.takeIf { it.startsWith("http", ignoreCase = true) }
+        // 只扫描头部（前 50 行），避免整份源全文匹配到无关内容
+        val head = data.lineSequence().take(50).joinToString("\n")
+        Regex("x-tvg-url\\s*=\\s*(?:\"([^\"]+)\"|'([^']+)'|([^\\s,}\"']+))", RegexOption.IGNORE_CASE)
+            .findAll(head)
+            .mapNotNull { it.groupValues[1].ifBlank { it.groupValues[2] }.ifBlank { it.groupValues[3] } }
+            .firstOrNull { it.startsWith("http", ignoreCase = true) }
     }
 
     /**

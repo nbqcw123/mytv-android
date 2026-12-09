@@ -501,7 +501,7 @@
                     </section>
                 </template>
 
-                <div class="footer">IPTV直播 · NB风起</div>
+                <div class="footer">IPTV直播{{ settings.appVersion ? ' v' + settings.appVersion : '' }} · NB风起</div>
             </div>
 
             <van-empty image="network" v-else />
