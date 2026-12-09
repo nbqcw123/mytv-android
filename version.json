@@ -1,10 +1,10 @@
 {
-  "tag_name": "v1.6.11",
-  "body": "### 优化\n- 「直播源缓存时间」改为弹出菜单选择，提供 2小时 / 6小时 / 12小时 / 24小时 四档，当前项打勾。\n- 兼容旧版本保存的非标时长：打开菜单时自动聚焦第一项，不会因无匹配项而丢焦点。",
+  "tag_name": "v1.6.12",
+  "body": "### 优化\n- 直播源 M3U 内嵌的节目单地址（x-tvg-url）自动同步显示：网页端节目单卡片可直接「使用」，电视端历史节目单新增「直播源内嵌节目单」候选项。\n- 电视端「添加其他直播源/节目单」改为手动地址输入框，支持直接提交；二维码与设置地址缩小后置于地址栏下方。\n- 修复网页推送页直播源、节目单卡片的「推送到软件」按钮不显示问题（自闭合标签导致按钮被吞入组件）。\n- 网页推送按钮文案统一为「推送到软件」。",
   "assets": [
     {
-      "name": "mytv-android-release.apk-1.6.11.apk",
-      "browser_download_url": "https://github.com/nbqcw123/mytv-android/releases/download/v1.6.11/mytv-android-release.apk-1.6.11.apk"
+      "name": "mytv-android-release.apk-1.6.12.apk",
+      "browser_download_url": "https://github.com/nbqcw123/mytv-android/releases/download/v1.6.12/mytv-android-release.apk-1.6.12.apk"
     }
   ]
 }
