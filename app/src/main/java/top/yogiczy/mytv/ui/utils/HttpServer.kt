@@ -149,28 +149,32 @@ object HttpServer : Loggable() {
         response: AsyncHttpServerResponse,
     ) {
         val body = request.getBody<JSONObjectBody>().get()
-        val iptvSourceUrl = body.get("iptvSourceUrl").toString()
-        val epgXmlUrl = body.get("epgXmlUrl").toString()
-        val videoPlayerUserAgent = body.get("videoPlayerUserAgent").toString()
 
-        if (SP.iptvSourceUrl != iptvSourceUrl) {
-            SP.iptvSourceUrl = iptvSourceUrl
-            // 记录到历史，推送成功后 TV 端「历史直播源」可直接看到带编号的自定义源
-            if (iptvSourceUrl.isNotBlank() && iptvSourceUrl != Constants.IPTV_SOURCE_URL) {
-                SP.iptvSourceUrlHistoryList = SP.iptvSourceUrlHistoryList + iptvSourceUrl
+        // 网页端按字段单独推送，未提交的字段保持原样，避免直播源/EPG/UA 互相覆盖
+        body.opt("iptvSourceUrl")?.toString()?.let { iptvSourceUrl ->
+            if (SP.iptvSourceUrl != iptvSourceUrl) {
+                SP.iptvSourceUrl = iptvSourceUrl
+                // 记录到历史，推送成功后 TV 端「历史直播源」可直接看到带编号的自定义源
+                if (iptvSourceUrl.isNotBlank() && iptvSourceUrl != Constants.IPTV_SOURCE_URL) {
+                    SP.iptvSourceUrlHistoryList = SP.iptvSourceUrlHistoryList + iptvSourceUrl
+                }
+                IptvRepository().clearCache()
             }
-            IptvRepository().clearCache()
         }
 
-        if (SP.epgXmlUrl != epgXmlUrl) {
-            SP.epgXmlUrl = epgXmlUrl
-            if (epgXmlUrl.isNotBlank() && epgXmlUrl != Constants.EPG_XML_URL) {
-                SP.epgXmlUrlHistoryList = SP.epgXmlUrlHistoryList + epgXmlUrl
+        body.opt("epgXmlUrl")?.toString()?.let { epgXmlUrl ->
+            if (SP.epgXmlUrl != epgXmlUrl) {
+                SP.epgXmlUrl = epgXmlUrl
+                if (epgXmlUrl.isNotBlank() && epgXmlUrl != Constants.EPG_XML_URL) {
+                    SP.epgXmlUrlHistoryList = SP.epgXmlUrlHistoryList + epgXmlUrl
+                }
+                EpgRepository().clearCache()
             }
-            EpgRepository().clearCache()
         }
 
-        SP.videoPlayerUserAgent = videoPlayerUserAgent
+        body.opt("videoPlayerUserAgent")?.toString()?.let { videoPlayerUserAgent ->
+            SP.videoPlayerUserAgent = videoPlayerUserAgent
+        }
 
         // 通知设置页立即重读 SP，直播源/节目单推送后 TV 界面即时显示新值
         _settingsRevision.value++

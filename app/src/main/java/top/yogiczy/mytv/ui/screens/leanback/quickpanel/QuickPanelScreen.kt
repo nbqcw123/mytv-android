@@ -35,11 +35,13 @@ import top.yogiczy.mytv.ui.screens.leanback.panel.PanelAutoCloseState
 import top.yogiczy.mytv.ui.screens.leanback.panel.components.LeanbackPanelIptvInfo
 import top.yogiczy.mytv.ui.screens.leanback.panel.components.LeanbackPanelPlayerInfo
 import top.yogiczy.mytv.ui.screens.leanback.panel.rememberPanelAutoCloseState
+import top.yogiczy.mytv.ui.screens.leanback.quickpanel.components.LeanbackQuickPanelAspectRatioDialog
 import top.yogiczy.mytv.ui.screens.leanback.quickpanel.components.LeanbackQuickPanelIptvChannelsDialog
 import top.yogiczy.mytv.ui.screens.leanback.video.player.LeanbackVideoPlayer
 import top.yogiczy.mytv.ui.theme.LeanbackTheme
 import top.yogiczy.mytv.ui.utils.handleLeanbackKeyEvents
 import top.yogiczy.mytv.ui.utils.handleLeanbackUserAction
+import kotlin.math.abs
 
 @Composable
 fun LeanbackQuickPanelScreen(
@@ -62,6 +64,14 @@ fun LeanbackQuickPanelScreen(
 ) {
     val childPadding = rememberLeanbackChildPadding()
     val focusRequester = remember { FocusRequester() }
+
+    val metadata = videoPlayerMetadataProvider()
+    val originalAspectRatio =
+        if (metadata.videoWidth > 0 && metadata.videoHeight > 0) {
+            metadata.videoWidth.toFloat() / metadata.videoHeight
+        } else {
+            16f / 9f
+        }
 
     LaunchedEffect(Unit) {
         focusRequester.requestFocus()
@@ -121,7 +131,9 @@ fun LeanbackQuickPanelScreen(
 
                     LeanbackQuickPanelActionVideoAspectRatio(
                         videoPlayerAspectRatioProvider = videoPlayerAspectRatioProvider,
+                        originalAspectRatioProvider = { originalAspectRatio },
                         onChangeVideoPlayerAspectRatio = onChangeVideoPlayerAspectRatio,
+                        onUserAction = { autoCloseState.active() },
                     )
 
                     LeanbackQuickPanelButton(
@@ -191,30 +203,38 @@ private fun LeanbackQuickPanelActionMultipleChannels(
 @Composable
 private fun LeanbackQuickPanelActionVideoAspectRatio(
     videoPlayerAspectRatioProvider: () -> Float = { 16f / 9f },
+    originalAspectRatioProvider: () -> Float = { 16f / 9f },
     onChangeVideoPlayerAspectRatio: (Float) -> Unit = {},
+    onUserAction: () -> Unit = {},
 ) {
     val configuration = LocalConfiguration.current
     val screenAspectRatio =
         configuration.screenWidthDp.toFloat() / configuration.screenHeightDp.toFloat()
+    var showAspectRatioDialog by remember { mutableStateOf(false) }
+
     LeanbackQuickPanelButton(
         titleProvider = {
-            "画面比例 " + when (videoPlayerAspectRatioProvider()) {
-                16f / 9f -> "16:9"
-                4f / 3f -> "4:3"
-                screenAspectRatio -> "自动拉伸"
-                else -> "原始"
+            val ratio = videoPlayerAspectRatioProvider()
+            "画面比例 " + when {
+                abs(ratio - screenAspectRatio) < 0.01f -> "自动拉伸"
+                abs(ratio - 16f / 9f) < 0.01f -> "16:9"
+                abs(ratio - 4f / 3f) < 0.01f -> "4:3"
+                abs(ratio - originalAspectRatioProvider()) < 0.01f -> "原始"
+                else -> "自定义"
             }
         },
-        onSelect = {
-            onChangeVideoPlayerAspectRatio(
-                when (videoPlayerAspectRatioProvider()) {
-                    16f / 9f -> 4f / 3f
-                    4f / 3f -> screenAspectRatio
-                    screenAspectRatio -> 16f / 9f
-                    else -> 16f / 9f
-                }
-            )
-        },
+        onSelect = { showAspectRatioDialog = true },
+    )
+
+    // 与「多线路」一致的右侧选择菜单
+    LeanbackQuickPanelAspectRatioDialog(
+        showDialogProvider = { showAspectRatioDialog },
+        onDismissRequest = { showAspectRatioDialog = false },
+        currentRatioProvider = videoPlayerAspectRatioProvider,
+        originalRatioProvider = originalAspectRatioProvider,
+        screenAspectRatioProvider = { screenAspectRatio },
+        onChangeRatio = onChangeVideoPlayerAspectRatio,
+        onUserAction = onUserAction,
     )
 }
 

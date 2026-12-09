@@ -603,34 +603,36 @@
                     }
                 }
 
-                async function confirmSettings(mutate) {
+                // 只提交当前模块的字段；不整体回读，避免未推送的输入被其它模块覆盖
+                async function pushPartial(payload) {
                     try {
-                        if (mutate) mutate()
                         vant.showLoadingToast({ message: '推送中...', forbidClick: true, duration: 0 })
                         await requestApi('/api/settings', {
                             method: 'POST',
-                            body: JSON.stringify({ ...settings.value, logHistory: undefined }),
+                            body: JSON.stringify(payload),
                             headers: { 'Content-Type': 'application/json' }
                         })
-                        await refreshSettings()
                         vant.closeToast()
                         pushResult.value = { success: true }
                     } catch (e) {
                         vant.closeToast()
                         pushResult.value = { success: false }
                         console.error(e)
-                        refreshSettings()
                     }
                 }
 
                 function pushIptvSource() {
-                    confirmSettings(() => { settings.value.iptvSourceCachedAt = 0 })
+                    pushPartial({
+                        iptvSourceUrl: settings.value.iptvSourceUrl,
+                        iptvSourceCachedAt: 0,
+                    })
                 }
 
                 function pushEpgXml() {
-                    confirmSettings(() => {
-                        settings.value.epgXmlCachedAt = 0
-                        settings.value.epgCachedHash = 0
+                    pushPartial({
+                        epgXmlUrl: settings.value.epgXmlUrl,
+                        epgXmlCachedAt: 0,
+                        epgCachedHash: 0,
                     })
                 }
 
@@ -644,7 +646,7 @@
                         vant.showFailToast('请输入自定义 UA')
                         return
                     }
-                    confirmSettings(() => { settings.value.videoPlayerUserAgent = ua })
+                    pushPartial({ videoPlayerUserAgent: ua })
                 }
 
                 async function refreshSettings() {
@@ -691,7 +693,6 @@
                     uaPresets,
                     uaPreset,
                     customUserAgent,
-                    confirmSettings,
                     pushIptvSource,
                     pushEpgXml,
                     pushUserAgent,
