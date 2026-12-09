@@ -8,7 +8,7 @@
 
 </div>
     <p>使用 Android 原生开发的电视直播软件</p>
-    <p><b>v1.6.14</b></p>
+    <p><b>v1.6.15</b></p>
     <p>本地增强版：DASH / 节目回看 / 自动刷新率 / 解码策略 / 卡死自愈 / 混合模式 / 局域网 WebUI 诊断面板；安装名「IPTV直播」；应用内更新多节点测速、固定签名可直接覆盖；签名密钥由 GitHub Secrets 托管。变更记录见 CHANGELOG.md</p>
     <p>基于 <a href="https://github.com/yaoxieyoulei/mytv-android">yaoxieyoulei/mytv-android</a> 修改</p>
     <p>原始项目致谢：<a href="https://github.com/lizongying/my-tv">my-tv</a> · <a href="https://github.com/zhumeng11/IPTV">IPV6直播源</a> · <a href="https://github.com/fanmingming/live">live</a></p>
@@ -70,11 +70,11 @@
 - 设置入口：应用设置页 →「自定义节目单」，或局域网 WebUI
 - 格式支持：.xml、.xml.gz
 
-### 直播源内嵌节目单（自动跟随）
+### 读取直播源节目单（默认开启）
 
-- 直播源 M3U 首行含 `x-tvg-url` 时，自动发现其中的节目单地址并在设置页与 WebUI 显示
-- 选择「**直播源内嵌节目单（自动跟随）**」后，节目单地址始终取直播源当前内嵌地址，切换直播源自动更新，无需手动改地址
-- 在「跟随直播源」与「使用固定地址」之间可随时切换；WebUI 提供「跟随直播源 / 取消跟随」按钮
+- 历史节目单弹窗首项开关，默认开启；开启后优先读取当前直播源 M3U 中的 `x-tvg-url`，切换直播源自动更新，无需手动改地址
+- 直播源地址优先、自定义节目单靠后，两者可同时使用、互补（前一个失败自动尝试下一个）；两者都未配置时才回退默认源
+- 关闭开关后只使用自定义节目单；WebUI 提供「跟随直播源 / 取消跟随」按钮
 
 ### 多节目单（历史节目单）
 

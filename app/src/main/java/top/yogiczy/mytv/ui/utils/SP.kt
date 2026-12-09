@@ -129,7 +129,7 @@ object SP {
     var iptvChannelFavoriteListVisible: Boolean by boolPref(K_IPTV_CHANNEL_FAVORITE_LIST_VISIBLE, false)
     var iptvChannelFavoriteList: Set<String> by stringSetPref(K_IPTV_CHANNEL_FAVORITE_LIST, emptySet())
     var epgEnable: Boolean by boolPref(K_EPG_ENABLE, true)
-    var epgUseEmbedded: Boolean by boolPref(K_EPG_USE_EMBEDDED, false)
+    var epgUseEmbedded: Boolean by boolPref(K_EPG_USE_EMBEDDED, true)
     var epgXmlUrl: String by stringPref(K_EPG_XML_URL, Constants.EPG_XML_URL)
     var epgRefreshTimeThreshold: Int by intPref(K_EPG_REFRESH_TIME_THRESHOLD, Constants.EPG_REFRESH_TIME_THRESHOLD)
     var epgXmlUrlHistoryList: Set<String> by stringSetPref(K_EPG_XML_URL_HISTORY_LIST, emptySet())

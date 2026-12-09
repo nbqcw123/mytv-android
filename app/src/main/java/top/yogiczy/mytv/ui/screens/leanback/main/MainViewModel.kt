@@ -70,14 +70,17 @@ class LeanbackMainViewModel : ViewModel() {
             val iptvGroupList = (_uiState.value as LeanbackMainUiState.Ready).iptvGroupList
 
             flow {
-                // 主地址 + M3U 内嵌 x-tvg-url 作为备用，任一可用即可
+                // 跟随直播源模式默认开启：优先读取当前直播源的 x-tvg-url，
+                // 自定义节目单作为靠后候选，两者同时保留、互补，任一可用即可；不读取默认源。
                 val discoveredUrl = iptvRepository.discoverEpgUrl()
-                // 跟随直播源模式：优先使用直播源当前内嵌的 EPG 地址，直播源变更自动生效
-                val urls = if (SP.epgUseEmbedded) {
-                    listOfNotNull(discoveredUrl, SP.epgXmlUrl).distinct()
-                } else {
-                    listOfNotNull(SP.epgXmlUrl, discoveredUrl).distinct()
-                }
+                val customUrl = SP.epgXmlUrl
+                    .takeIf { it.isNotBlank() && it != Constants.EPG_XML_URL }
+                val urls = buildList {
+                    if (SP.epgUseEmbedded && discoveredUrl != null) add(discoveredUrl)
+                    customUrl?.let { add(it) }
+                    // 都没配置时回退默认源，避免完全没有节目单
+                    if (isEmpty()) add(Constants.EPG_XML_URL)
+                }.distinct()
                 val ids = buildSet {
                     iptvGroupList.iptvList.forEach { iptv ->
                         if (iptv.channelName.isNotBlank()) add(iptv.channelName)
