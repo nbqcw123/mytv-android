@@ -1,10 +1,10 @@
 {
-  "tag_name": "v1.6.21",
-  "body": "### 重大改进：网页直播改为「网页取流 + 原生播放」\n- 实测发现央视网 / 央视频 / 芒果TV / 新蓝网的网页播放器全屏按钮都藏在 shadow DOM 或动态绘制，JS 点击与按键均无法触达，网页软解在低端盒子上卡顿明显——这是前几版\"不全屏、卡、切台慢\"的根因。\n- 改为隐藏 WebView 加载官方页面、拦截页面真实请求的 m3u8，拿到后**立即交给原生 Media3 播放器**播放。原生播放器自带全屏、硬解、秒级换源，彻底解决全屏 / 卡顿 / 切台慢；取流失败时自动回退原网页播放。\n- 已验证央视网、央视频、新蓝网、芒果TV 的 m3u8 鉴权信息都在 URL 内，原生播放器可直接播放。\n- 保留 v1.6.19 的分站点全屏脚本作为取流失败时的回退路径。",
+  "tag_name": "v1.6.22",
+  "body": "### 修复网页线路「声音先出来、加载慢、音画不同步」\n- 根因：v1.6.21 取流期间前台仍在渲染会自动播放的网页播放器（先出声），后台第二个 WebView 又在抓流（抢资源、慢），抓到后切原生重新缓冲（画面迟到）。\n- 取流期间改为黑屏静默，不再渲染会出声的网页播放器；抓到 m3u8 后一次性交给原生播放器，音画同步。\n- 取流 WebView 注入静音脚本（覆盖 video.play + 定时兜底），即使不可见也不会漏出声音。\n- 取流阶段屏蔽图片等静态资源，缩短首屏时间；超时从 20 秒降到 12 秒，失败更快回退网页播放保底。",
   "assets": [
     {
-      "name": "mytv-android-release.apk-1.6.21.apk",
-      "browser_download_url": "https://github.com/nbqcw123/mytv-android/releases/download/v1.6.21/mytv-android-release.apk-1.6.21.apk"
+      "name": "mytv-android-release.apk-1.6.22.apk",
+      "browser_download_url": "https://github.com/nbqcw123/mytv-android/releases/download/v1.6.22/mytv-android-release.apk-1.6.22.apk"
     }
   ]
 }
