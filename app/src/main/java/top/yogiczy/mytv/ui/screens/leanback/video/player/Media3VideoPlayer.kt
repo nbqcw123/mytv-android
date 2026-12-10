@@ -140,6 +140,10 @@ class LeanbackMedia3VideoPlayer(
                 )
             }
             videoPlayer.setMediaSource(mediaSource)
+            // 从 webview:// 网页线路切回普通线路时，此前 pause() 会把 playWhenReady
+            // 置为 false，而 prepare() 不会自动恢复，导致切回后一直缓冲不播放。
+            // 每次装载新源都显式恢复播放意图，确保所有换源路径行为一致。
+            videoPlayer.playWhenReady = true
             videoPlayer.prepare()
             triggerPrepared()
         }
