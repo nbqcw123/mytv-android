@@ -242,14 +242,23 @@ object IptvHybrid {
         "cctv-16" to listOf("webview://https://tv.cctv.com/live/cctv16/", "webview://https://yangshipin.cn/tv/home?pid=600098637"),
         "cctv-17" to listOf("webview://https://tv.cctv.com/live/cctv17/"),
         "cctv-2" to listOf("webview://https://tv.cctv.com/live/cctv2/", "webview://https://yangshipin.cn/tv/home?pid=600001800"),
-        "cctv-3" to listOf("webview://https://tv.cctv.com/live/cctv3/"),
+        "cctv-3" to listOf(
+            "webview://https://tv.cctv.com/live/cctv3/",
+            "webview://https://yangshipin.cn/tv/home?pid=600001801",
+        ),
         "cctv-4" to listOf("webview://https://tv.cctv.com/live/cctv4/", "webview://https://yangshipin.cn/tv/home?pid=600001814"),
         "cctv-5" to listOf("webview://https://tv.cctv.com/live/cctv5/", "webview://https://yangshipin.cn/tv/home?pid=600001818"),
         "cctv-5+" to listOf("webview://https://tv.cctv.com/live/cctv5plus/", "webview://https://yangshipin.cn/tv/home?pid=600001817"),
         "cctv-7" to listOf("webview://https://tv.cctv.com/live/cctv7/", "webview://https://yangshipin.cn/tv/home?pid=600004092"),
-        "cctv-8" to listOf("webview://https://tv.cctv.com/live/cctv8/"),
+        "cctv-8" to listOf(
+            "webview://https://tv.cctv.com/live/cctv8/",
+            "webview://https://yangshipin.cn/tv/home?pid=600001803",
+        ),
         "cctv-9" to listOf("webview://https://tv.cctv.com/live/cctvjilu/", "webview://https://yangshipin.cn/tv/home?pid=600004078"),
-        "cctv6" to listOf("webview://https://tv.cctv.com/live/cctv6/"),
+        "cctv6" to listOf(
+            "webview://https://tv.cctv.com/live/cctv6/",
+            "webview://https://yangshipin.cn/tv/home?pid=600108442",
+        ),
         "上海卫视" to listOf("webview://https://yangshipin.cn/tv/home?pid=600002483"),
         "云南卫视" to listOf("webview://https://yangshipin.cn/tv/home?pid=600190402"),
         "内蒙古卫视" to listOf("webview://https://yangshipin.cn/tv/home?pid=600190401"),
@@ -261,15 +270,20 @@ object IptvHybrid {
         "安徽卫视" to listOf("webview://https://yangshipin.cn/tv/home?pid=600002532"),
         "山东卫视" to listOf("webview://https://yangshipin.cn/tv/home?pid=600002513"),
         "山西卫视" to listOf("webview://https://yangshipin.cn/tv/home?pid=600190407"),
-        "广东卫视" to listOf("webview://https://yangshipin.cn/tv/home?pid=600002485"),
         "广西卫视" to listOf("webview://https://yangshipin.cn/tv/home?pid=600002509"),
         "江苏卫视" to listOf("webview://https://yangshipin.cn/tv/home?pid=600002521"),
         "江西卫视" to listOf("webview://https://yangshipin.cn/tv/home?pid=600002503"),
         "河北卫视" to listOf("webview://https://yangshipin.cn/tv/home?pid=600002493"),
         "河南卫视" to listOf("webview://https://yangshipin.cn/tv/home?pid=600002525"),
-        "浙江卫视" to listOf("webview://https://yangshipin.cn/tv/home?pid=600002520"),
+        "浙江卫视" to listOf(
+            "webview://https://yangshipin.cn/tv/home?pid=600002520",
+            "webview://https://www.cztv.com/liveTV#wvtv=浙江卫视",
+        ),
         "海南卫视" to listOf("webview://https://yangshipin.cn/tv/home?pid=600002506"),
-        "深圳卫视" to listOf("webview://https://yangshipin.cn/tv/home?pid=600002481"),
+        "深圳卫视" to listOf(
+            "webview://https://yangshipin.cn/tv/home?pid=600002481",
+            "webview://https://www.sztv.com.cn/#wvtv=深圳卫视",
+        ),
         "湖北卫视" to listOf("webview://https://yangshipin.cn/tv/home?pid=600002508"),
         "湖南卫视" to listOf("webview://https://yangshipin.cn/tv/home?pid=600002475"),
         "甘肃卫视" to listOf("webview://https://yangshipin.cn/tv/home?pid=600190408"),
@@ -281,11 +295,43 @@ object IptvHybrid {
         "陕西卫视" to listOf("webview://https://yangshipin.cn/tv/home?pid=600190400"),
         "青海卫视" to listOf("webview://https://yangshipin.cn/tv/home?pid=600190406"),
         "黑龙江卫视" to listOf("webview://https://yangshipin.cn/tv/home?pid=600002498"),
+
+        // 芒果TV 湖南地方频道（官方网页兜底，#wvtv= 分类 频道名 用于自动选台）
+        "湖南经视" to listOf("webview://https://www.mgtv.com/live/#wvtv=热门 湖南经视"),
+        "湖南都市" to listOf("webview://https://www.mgtv.com/live/#wvtv=热门 湖南都市"),
+        "湖南娱乐" to listOf("webview://https://www.mgtv.com/live/#wvtv=热门 湖南娱乐"),
+        "湖南电影" to listOf("webview://https://www.mgtv.com/live/#wvtv=热门 湖南电影"),
+        "湖南电视剧" to listOf("webview://https://www.mgtv.com/live/#wvtv=热门 湖南电视剧"),
+        "金鹰卡通" to listOf("webview://https://www.mgtv.com/live/#wvtv=热门 金鹰卡通"),
+        "金鹰纪实" to listOf("webview://https://www.mgtv.com/live/#wvtv=热门 金鹰纪实"),
+
+        // 广东台官方网页直播（目录 ID 取自 gdtv.cn 官方频道页）
+        "广东卫视" to listOf(
+            "webview://https://yangshipin.cn/tv/home?pid=600002485",
+            "webview://https://www.gdtv.cn/tvChannelDetail/43",
+        ),
+        "广东珠江" to listOf("webview://https://www.gdtv.cn/tvChannelDetail/44"),
+        "广东新闻" to listOf("webview://https://www.gdtv.cn/tvChannelDetail/45"),
+        "广东民生" to listOf("webview://https://www.gdtv.cn/tvChannelDetail/48"),
+        "广东体育" to listOf("webview://https://www.gdtv.cn/tvChannelDetail/47"),
+        "大湾区卫视" to listOf("webview://https://www.gdtv.cn/tvChannelDetail/51"),
+        "大湾区卫视海外版" to listOf("webview://https://www.gdtv.cn/tvChannelDetail/46"),
+        "广东影视" to listOf("webview://https://www.gdtv.cn/tvChannelDetail/53"),
+        "4k超高清" to listOf("webview://https://www.gdtv.cn/tvChannelDetail/16"),
+        "广东少儿" to listOf("webview://https://www.gdtv.cn/tvChannelDetail/54"),
+        "嘉佳卡通" to listOf("webview://https://www.gdtv.cn/tvChannelDetail/66"),
+        "岭南戏曲" to listOf("webview://https://www.gdtv.cn/tvChannelDetail/15"),
+        "广东移动" to listOf("webview://https://www.gdtv.cn/tvChannelDetail/74"),
+        "广东台经典剧" to listOf("webview://https://www.gdtv.cn/tvChannelDetail/100"),
+        "纪录片" to listOf("webview://https://www.gdtv.cn/tvChannelDetail/94"),
+        "健康" to listOf("webview://https://www.gdtv.cn/tvChannelDetail/99"),
+        "grtn生活" to listOf("webview://https://www.gdtv.cn/tvChannelDetail/102"),
     )
 
-    /** 根据频道名获取网页版线路（央视网 / 央视频） */
+    /** 根据频道名获取网页版线路（央视网 / 央视频 / 芒果TV / 广东台等） */
     fun urlsFor(channelName: String): List<String> {
-        val key = keyByAlias[normalize(channelName)] ?: return emptyList()
+        val normalized = normalize(channelName)
+        val key = keyByAlias[normalized] ?: normalized
         return urlByKey[key] ?: emptyList()
     }
 

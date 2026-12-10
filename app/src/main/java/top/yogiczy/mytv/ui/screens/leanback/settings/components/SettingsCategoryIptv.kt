@@ -111,8 +111,8 @@ fun LeanbackSettingsCategoryIptv(
                 headlineContent = "混合模式",
                 supportingContent = when (mode) {
                     SP.IptvHybridMode.OFF -> "仅播放直播源线路，不调用网页版"
-                    SP.IptvHybridMode.AUTO -> "直播源线路不可用时，自动尝试央视网/央视频网页版"
-                    SP.IptvHybridMode.ON -> "优先调用央视网/央视频网页版，失败再用直播源线路"
+                        SP.IptvHybridMode.AUTO -> "直播源线路不可用时，自动尝试官方网页直播"
+                        SP.IptvHybridMode.ON -> "优先调用官方网页直播，失败再用直播源线路"
                 },
                 trailingContent = mode.label,
                 onSelected = {
