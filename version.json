@@ -1,10 +1,10 @@
 {
-  "tag_name": "v1.6.19",
-  "body": "### 修复\n- 修复央视频（yangshipin.cn）无法全屏、画面卡住：播放器常挂在 shadow DOM 内，改为递归扫描 shadowRoot 找到 video；等画面稳定播放（readyState≥3 且 currentTime>1）后再触发全屏，避免黑屏/卡帧。\n- 全屏改为分站点策略：央视网 CNT 播放器连续按 F 键进入全屏；央视频 / 芒果TV / 广东台 / 新蓝网 / 深圳TV 用系统原生触摸点击对应全屏按钮或播放器容器（很多播放器不响应 JS click）。\n- 修复新蓝网浙江卫视「有声音无图像」：不再强制 object-fit 拉伸，避免部分站点播放器渲染异常。\n- 换台时重置注入标记，保证重新选台与重新触发全屏。\n\n### 优化\n- 降低 WebView 缓冲：静态资源优先走缓存（二次进入近乎秒开）；拦截统计/广告请求减轻加载负担。\n- 央视网线路调整：全面改用经生产验证的按键/触摸全屏，减少\"卡在加载\"时的无效点击。\n\n### 新增\n- 补全央视频网页兜底频道：新疆卫视、中国教育台1、CCTV-17、CCTV 4K/8K、CCTV16 4K，以及 CGTN 英/法/俄/阿/西/纪录 6 个语种频道；央视网页线路覆盖 CCTV-1~17 与全部卫视。",
+  "tag_name": "v1.6.21",
+  "body": "### 重大改进：网页直播改为「网页取流 + 原生播放」\n- 实测发现央视网 / 央视频 / 芒果TV / 新蓝网的网页播放器全屏按钮都藏在 shadow DOM 或动态绘制，JS 点击与按键均无法触达，网页软解在低端盒子上卡顿明显——这是前几版\"不全屏、卡、切台慢\"的根因。\n- 改为隐藏 WebView 加载官方页面、拦截页面真实请求的 m3u8，拿到后**立即交给原生 Media3 播放器**播放。原生播放器自带全屏、硬解、秒级换源，彻底解决全屏 / 卡顿 / 切台慢；取流失败时自动回退原网页播放。\n- 已验证央视网、央视频、新蓝网、芒果TV 的 m3u8 鉴权信息都在 URL 内，原生播放器可直接播放。\n- 保留 v1.6.19 的分站点全屏脚本作为取流失败时的回退路径。",
   "assets": [
     {
-      "name": "mytv-android-release.apk-1.6.19.apk",
-      "browser_download_url": "https://github.com/nbqcw123/mytv-android/releases/download/v1.6.19/mytv-android-release.apk-1.6.19.apk"
+      "name": "mytv-android-release.apk-1.6.21.apk",
+      "browser_download_url": "https://github.com/nbqcw123/mytv-android/releases/download/v1.6.21/mytv-android-release.apk-1.6.21.apk"
     }
   ]
 }
