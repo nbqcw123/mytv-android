@@ -1,10 +1,10 @@
 {
-  "tag_name": "v1.6.15",
-  "body": "### 优化\n- 「读取直播源节目单」改为历史节目单弹窗的置顶开关项（Switch），**默认开启**；开启时优先读取当前直播源的 x-tvg-url，切换直播源自动更新。\n- 节目单加载优先级调整：直播源内嵌地址优先，自定义节目单靠后，两者可同时使用、互补（前一个失败自动尝试下一个）；不再读取默认源，仅当两者都未配置时回退默认源。\n- 历史节目单列表过滤空白/无效地址项，只显示有地址的节目单；选择或新增自定义节目单不会关闭直播源跟随开关。\n- 设置页「自定义节目单」同时展示直播源地址与自定义地址，状态显示「直播源 / 直播源+自定义」。",
+  "tag_name": "v1.6.16",
+  "body": "### 修复\n- 修复从混合模式 WebView 线路（webview://）切回普通直播线路后长时间加载、画面不动的问题：切换网页线路时的暂停状态未在新线路装载时恢复，导致播放器只缓冲不播放；现在每次装载新源都会恢复自动播放，临时频道面板也会正常消失。",
   "assets": [
     {
-      "name": "mytv-android-release.apk-1.6.15.apk",
-      "browser_download_url": "https://github.com/nbqcw123/mytv-android/releases/download/v1.6.15/mytv-android-release.apk-1.6.15.apk"
+      "name": "mytv-android-release.apk-1.6.16.apk",
+      "browser_download_url": "https://github.com/nbqcw123/mytv-android/releases/download/v1.6.16/mytv-android-release.apk-1.6.16.apk"
     }
   ]
 }
