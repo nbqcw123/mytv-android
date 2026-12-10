@@ -43,6 +43,14 @@ class LeanbackMainContentState(
     private var _resolvedStreamUrl by mutableStateOf<String?>(null)
     val resolvedStreamUrl get() = _resolvedStreamUrl
 
+    /**
+     * 网页线路正在后台取流中。此时 urlProvider 返回空串，让 VideoScreen 显示黑屏静默，
+     * 不渲染会自动播放出声的 HybridWebView，避免"声音先出来、画面后到"。
+     * 取流成功交给原生播放器；失败则清除此状态，回退到网页播放作为保底。
+     */
+    private var _webResolving by mutableStateOf(false)
+    val webResolving get() = _webResolving
+
     private var _isPanelVisible by mutableStateOf(false)
     var isPanelVisible
         get() = _isPanelVisible
@@ -151,30 +159,39 @@ class LeanbackMainContentState(
         log.d("播放${iptv.name}（${_currentIptvUrlIdx + 1}/${_currentIptv.urlList.size}）: $url")
 
         if (url.startsWith("webview://")) {
-            // 网页版线路：先用隐藏 WebView 取真实 m3u8，再交给原生播放器播放。
-            // 原生播放器自带全屏、硬解和秒级换源，彻底规避网页播放器的全屏/卡顿问题。
+            // 网页版线路：先用隐藏 WebView 静默取真实 m3u8，再交给原生播放器播放。
+            // 取流期间显示黑屏（webResolving=true），不渲染会自动出声的网页播放器，
+            // 避免"声音先出来、画面后到"；失败才回退到网页播放作为保底。
             videoPlayerState.error = null
             _resolvedStreamUrl = null
+            _webResolving = true
             videoPlayerState.pause()
             val marker = "#wvtv="
             val pageUrl = url.removePrefix("webview://").substringBefore(marker)
             val targetIptv = _currentIptv
             val targetIdx = _currentIptvUrlIdx
             webStreamResolver.resolve(pageUrl) { streamUrl ->
-                if (streamUrl != null &&
-                    _currentIptv == targetIptv &&
-                    _currentIptvUrlIdx == targetIdx &&
-                    _currentIptv.urlList.getOrNull(targetIdx) == url
+                if (_currentIptv != targetIptv || _currentIptvUrlIdx != targetIdx ||
+                    _currentIptv.urlList.getOrNull(targetIdx) != url
                 ) {
+                    log.d("网页线路取流结果被丢弃（频道已切换）")
+                    return@resolve
+                }
+                if (streamUrl != null) {
                     log.d("网页线路取流成功，交给原生播放器: ${streamUrl.take(120)}")
                     _resolvedStreamUrl = streamUrl
+                    _webResolving = false
                     videoPlayerState.prepare(streamUrl)
                 } else {
-                    log.d("网页线路取流结果被丢弃（频道已切换或失败）")
+                    // 取流失败：清除解析态，回退到网页播放（urlProvider 此时返回 webview://）
+                    log.d("网页线路取流失败，回退到网页播放")
+                    _resolvedStreamUrl = null
+                    _webResolving = false
                 }
             }
         } else {
             _resolvedStreamUrl = null
+            _webResolving = false
             webStreamResolver.cancel()
             videoPlayerState.prepare(url)
         }

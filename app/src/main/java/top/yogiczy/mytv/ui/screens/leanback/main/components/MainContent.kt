@@ -121,9 +121,13 @@ fun LeanbackMainContent(
             state = videoPlayerState,
             showMetadataProvider = { settingsViewModel.debugShowVideoPlayerMetadata },
             urlProvider = {
-                mainContentState.resolvedStreamUrl
-                    ?: mainContentState.currentIptv.urlList.getOrNull(mainContentState.currentIptvUrlIdx)
-                    ?: ""
+                when {
+                    // 取流中：返回空串，VideoScreen 显示黑屏静默，不渲染会出声的网页播放器
+                    mainContentState.webResolving -> ""
+                    else -> mainContentState.resolvedStreamUrl
+                        ?: mainContentState.currentIptv.urlList.getOrNull(mainContentState.currentIptvUrlIdx)
+                        ?: ""
+                }
             },
             modifier = Modifier
                 .focusRequester(focusRequester)
