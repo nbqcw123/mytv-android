@@ -194,13 +194,16 @@ fun rememberLeanbackMainContentState(
     coroutineScope: CoroutineScope = rememberCoroutineScope(),
     videoPlayerState: LeanbackVideoPlayerState = rememberLeanbackVideoPlayerState(),
     iptvGroupList: IptvGroupList = IptvGroupList(),
-) = remember {
-    LeanbackMainContentState(
-        coroutineScope = coroutineScope,
-        videoPlayerState = videoPlayerState,
-        iptvGroupList = iptvGroupList,
-        webStreamResolver = WebStreamResolver(LocalContext.current),
-    )
+): LeanbackMainContentState {
+    val context = LocalContext.current
+    return remember {
+        LeanbackMainContentState(
+            coroutineScope = coroutineScope,
+            videoPlayerState = videoPlayerState,
+            iptvGroupList = iptvGroupList,
+            webStreamResolver = WebStreamResolver(context),
+        )
+    }
 }
 
 private fun getUrlHost(url: String): String {
