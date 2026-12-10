@@ -2,6 +2,7 @@ package top.yogiczy.mytv.ui.screens.leanback.video
 
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.content.ContextWrapper
 import android.graphics.Color as AndroidColor
 import android.os.SystemClock
 import android.view.KeyEvent
@@ -170,7 +171,7 @@ fun LeanbackHybridWebView(
     AndroidView(
         modifier = modifier.background(Color.Black),
         factory = { context ->
-            val activity = context as? Activity ?: context.baseContext as? Activity
+            val activity = context as? Activity ?: (context as? ContextWrapper)?.baseContext as? Activity
             val container = FrameLayout(context).apply {
                 visibility = View.GONE
                 setBackgroundColor(AndroidColor.BLACK)
