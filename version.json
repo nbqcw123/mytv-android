@@ -1,10 +1,10 @@
 {
-  "tag_name": "v1.6.16",
-  "body": "### 修复\n- 修复从混合模式 WebView 线路（webview://）切回普通直播线路后长时间加载、画面不动的问题：切换网页线路时的暂停状态未在新线路装载时恢复，导致播放器只缓冲不播放；现在每次装载新源都会恢复自动播放，临时频道面板也会正常消失。",
+  "tag_name": "v1.6.18",
+  "body": "### 修复\n- 修复 v1.6.17 编译错误：WebView 全屏容器获取 Activity 时使用了 Context 接口上不存在的方法，导致 release 构建失败；本版仅修正该兼容性问题并重新发版。",
   "assets": [
     {
-      "name": "mytv-android-release.apk-1.6.16.apk",
-      "browser_download_url": "https://github.com/nbqcw123/mytv-android/releases/download/v1.6.16/mytv-android-release.apk-1.6.16.apk"
+      "name": "mytv-android-release.apk-1.6.18.apk",
+      "browser_download_url": "https://github.com/nbqcw123/mytv-android/releases/download/v1.6.18/mytv-android-release.apk-1.6.18.apk"
     }
   ]
 }
