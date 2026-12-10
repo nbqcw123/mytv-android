@@ -1,5 +1,6 @@
 package top.yogiczy.mytv.ui.screens.leanback.main.components
 
+import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -8,6 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -18,6 +20,7 @@ import top.yogiczy.mytv.data.entities.IptvGroupList.Companion.iptvList
 import top.yogiczy.mytv.data.utils.Constants
 import top.yogiczy.mytv.ui.screens.leanback.video.CatchupController
 import top.yogiczy.mytv.ui.screens.leanback.video.LeanbackVideoPlayerState
+import top.yogiczy.mytv.ui.screens.leanback.video.WebStreamResolver
 import top.yogiczy.mytv.ui.screens.leanback.video.rememberLeanbackVideoPlayerState
 import top.yogiczy.mytv.ui.utils.SP
 import top.yogiczy.mytv.utils.Loggable
@@ -28,12 +31,17 @@ class LeanbackMainContentState(
     coroutineScope: CoroutineScope,
     private val videoPlayerState: LeanbackVideoPlayerState,
     private val iptvGroupList: IptvGroupList,
+    private val webStreamResolver: WebStreamResolver,
 ) : Loggable() {
     private var _currentIptv by mutableStateOf(Iptv())
     val currentIptv get() = _currentIptv
 
     private var _currentIptvUrlIdx by mutableIntStateOf(0)
     val currentIptvUrlIdx get() = _currentIptvUrlIdx
+
+    /** 网页线路解析出的真实 m3u8；非空时由原生播放器接管播放 */
+    private var _resolvedStreamUrl by mutableStateOf<String?>(null)
+    val resolvedStreamUrl get() = _resolvedStreamUrl
 
     private var _isPanelVisible by mutableStateOf(false)
     var isPanelVisible
@@ -143,10 +151,31 @@ class LeanbackMainContentState(
         log.d("播放${iptv.name}（${_currentIptvUrlIdx + 1}/${_currentIptv.urlList.size}）: $url")
 
         if (url.startsWith("webview://")) {
-            // 网页版线路交给 WebView 播放，不再交给 Media3，避免产生误报错误
+            // 网页版线路：先用隐藏 WebView 取真实 m3u8，再交给原生播放器播放。
+            // 原生播放器自带全屏、硬解和秒级换源，彻底规避网页播放器的全屏/卡顿问题。
             videoPlayerState.error = null
+            _resolvedStreamUrl = null
             videoPlayerState.pause()
+            val marker = "#wvtv="
+            val pageUrl = url.removePrefix("webview://").substringBefore(marker)
+            val targetIptv = _currentIptv
+            val targetIdx = _currentIptvUrlIdx
+            webStreamResolver.resolve(pageUrl) { streamUrl ->
+                if (streamUrl != null &&
+                    _currentIptv == targetIptv &&
+                    _currentIptvUrlIdx == targetIdx &&
+                    _currentIptv.urlList.getOrNull(targetIdx) == url
+                ) {
+                    log.d("网页线路取流成功，交给原生播放器: ${streamUrl.take(120)}")
+                    _resolvedStreamUrl = streamUrl
+                    videoPlayerState.prepare(streamUrl)
+                } else {
+                    log.d("网页线路取流结果被丢弃（频道已切换或失败）")
+                }
+            }
         } else {
+            _resolvedStreamUrl = null
+            webStreamResolver.cancel()
             videoPlayerState.prepare(url)
         }
     }
@@ -170,6 +199,7 @@ fun rememberLeanbackMainContentState(
         coroutineScope = coroutineScope,
         videoPlayerState = videoPlayerState,
         iptvGroupList = iptvGroupList,
+        webStreamResolver = WebStreamResolver(LocalContext.current),
     )
 }
 
