@@ -1,10 +1,10 @@
 {
-  "tag_name": "v1.6.25",
-  "body": "### Pad 界面与 TV 统一 + 触摸操作\n- Pad 模式改为复用 TV 的完整 Leanback 界面，两种模式界面与交互一致（Pad 强制横屏、关于页仍显示「Pad 版」）。\n- 触摸操作：单击画面弹出菜单，左右滑动切换线路，上下滑动切换频道，菜单内单击直接确认（设置项 / 频道 / 分类触摸即选，无需先聚焦）。\n- 遥控器操作与 TV 完全一致：上下切频道、左右切线路、确认键选中、菜单键打开快捷面板。\n- 移除原 Pad 专用界面（PadScreen / PadChannelPanel / PadSettingsDialog）及其按分辨率自适应的双栏布局。",
+  "tag_name": "v1.6.26",
+  "body": "### Pad 画面自动适配分辨率 + 全屏\n- 修复「自动拉伸」画面比例计算颠倒（宽高比算反导致无法铺满）的 bug。\n- Pad 模式画面强制按屏幕比例自动拉伸铺满全屏，无黑边；TV 模式仍遵循「设置 → 播放器 → 全局画面比例」的选择。\n- 初始化时即应用画面比例，视频加载前与网页线路也能正确全屏。",
   "assets": [
     {
-      "name": "mytv-android-1.6.25.apk",
-      "browser_download_url": "https://github.com/nbqcw123/mytv-android/releases/download/v1.6.25/mytv-android-1.6.25.apk"
+      "name": "mytv-android-1.6.26.apk",
+      "browser_download_url": "https://github.com/nbqcw123/mytv-android/releases/download/v1.6.26/mytv-android-1.6.26.apk"
     }
   ]
 }
