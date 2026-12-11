@@ -10,7 +10,7 @@
     <p>使用 Android 原生开发的电视 / 平板直播软件</p>
     <p><b>特别说明：本项目为空壳播放器，本身不含任何频道，需投喂第三方直播源方可正常使用。</b></p>
     <p><b>v1.6.23</b></p>
-    <p>本地增强版：DASH / 节目回看 / 自动刷新率 / 解码策略 / 卡死自愈 / 混合模式（网页直播自动全屏） / 局域网 WebUI 诊断面板；Releases 提供 TV 版「IPTV直播」与 Pad 版「IPTV直播 Pad」两个安装包（Pad 版包名 top.yogiczy.mytv.pad，可与 TV 版同时安装）；Pad 版强制横屏，按分辨率自动适配；应用内更新按 flavor 选择对应安装包；签名密钥由 GitHub Secrets 托管。变更记录见 CHANGELOG.md</p>
+    <p>本地增强版：DASH / 节目回看 / 自动刷新率 / 解码策略 / 卡死自愈 / 混合模式（网页直播自动全屏） / 局域网 WebUI 诊断面板；<b>单一安装包</b>，TV / Pad / 手机三套界面都在包内，在「设置 → 应用 → 显示模式」切换、重启生效（默认 TV）；Pad 模式强制横屏，按分辨率自动适配；签名密钥由 GitHub Secrets 托管。变更记录见 CHANGELOG.md</p>
     <p>基于 <a href="https://github.com/yaoxieyoulei/mytv-android">yaoxieyoulei/mytv-android</a> 修改</p>
     <p>原始项目致谢：<a href="https://github.com/lizongying/my-tv">my-tv</a> · <a href="https://github.com/zhumeng11/IPTV">IPV6直播源</a> · <a href="https://github.com/fanmingming/live">live</a></p>
 
@@ -139,20 +139,19 @@
 
 ## 下载与更新
 
-- 从右侧 Releases 下载 APK：`mytv-android-tv-*.apk` 为 TV 版，`mytv-android-pad-*.apk` 为 Pad 版；或拉取代码本地编译
-- **v1.6.22 及更早版本只有 TV 版**（应用名「IPTV直播」）；**从 v1.6.23 起才区分 TV 版与 Pad 版**
-- **两个版本应用名称统一为「IPTV直播」**，具体是 TV 版还是 Pad 版请在应用「设置 → 关于 → 版本类型」中查看
-- **Pad 版仅支持安卓 Pad（Android 平板）**，不适用于电视 / 电视盒子 / 手机；TV 版适用于智能电视与电视盒子
-- TV 版（`top.yogiczy.mytv`）与 Pad 版（`top.yogiczy.mytv.pad`）使用不同包名，可以同时安装；各自的应用内更新只会下载对应版本
-- **老版本（v1.6.22 及之前）检查更新会默认下载 TV 版，不会被更新成 Pad 版**
+- 从右侧 Releases 下载唯一的 APK（`mytv-android-*.apk`），或拉取代码本地编译
+- **单一安装包**：包内同时包含 TV / Pad / 手机三套界面，默认进入 TV 界面；在「设置 → 应用 → 显示模式」中切换（TV / Pad / 手机），**重启应用后生效**
+- 应用名称统一为「IPTV直播」，包名统一为 `top.yogiczy.mytv`；当前显示模式可在「设置 → 关于 → 显示模式」中查看
+- **Pad 模式仅适用于安卓 Pad（Android 平板）**，强制横屏并按分辨率自动适配；TV 模式适用于智能电视与电视盒子
+- 老版本（v1.6.22 及之前）检查更新会下载同一个安装包，默认仍进 TV 界面，不会被换成别的版本
 - 应用内「应用更新」点击即主动检查，多节点测速自动选最快下载点；弹窗显示本次更新内容与下载进度
 - v1.5.9 起使用固定签名，同版本线可直接覆盖更新；从 v1.5.8 及更早版本升级需先卸载旧版再安装一次
-- 架构：TV / Pad 两个安装包均支持 ARM 32/64 与 x86_64，不支持 32 位 x86 平板
+- 架构：支持 ARM 32/64 与 x86_64，不支持 32 位 x86 平板
 
 ## 说明
 
 - 主要解决 [my_tv](https://github.com/yaoxieyoulei/my_tv)（flutter）在低端设备上播放（4k）视频卡顿掉帧
-- 仅支持 Android 5 及以上（TV 版与 Pad 版均为 Android 应用）
+- 仅支持 Android 5 及以上（Android 应用，含 TV / Pad 模式）
 - 暂不支持 iOS / iPadOS
 - 只在自家电视上测过，其他电视稳定性未知
 - 画中画模式默认关闭，且多数电视盒子 ROM 对 TV 端 PiP 支持有限

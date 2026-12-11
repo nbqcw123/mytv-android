@@ -25,12 +25,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import top.yogiczy.mytv.BuildConfig
 import top.yogiczy.mytv.ui.screens.leanback.settings.LeanbackSettingsViewModel
 import top.yogiczy.mytv.ui.utils.HttpServer
 import top.yogiczy.mytv.ui.utils.SP
 
 private const val HOUR = 60L * 60 * 1000
+
+private fun displayTypeName(type: SP.AppDeviceDisplayType) = when (type) {
+    SP.AppDeviceDisplayType.LEANBACK -> "TV 版"
+    SP.AppDeviceDisplayType.PAD -> "Pad 版（仅支持安卓 Pad）"
+    SP.AppDeviceDisplayType.MOBILE -> "手机版"
+}
 
 @Composable
 fun PadSettingsDialog(
@@ -146,8 +151,21 @@ fun PadSettingsDialog(
                 )
 
                 Divider()
+
+                OutlinedButton(
+                    onClick = {
+                        settingsViewModel.appDeviceDisplayType = SP.AppDeviceDisplayType.entries[
+                            (settingsViewModel.appDeviceDisplayType.ordinal + 1) % SP.AppDeviceDisplayType.entries.size
+                        ]
+                        (context as? Activity)?.recreate()
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text("显示模式：${displayTypeName(settingsViewModel.appDeviceDisplayType)}（点击切换，重启生效）")
+                }
+
                 Text("WebUI：${HttpServer.serverUrl}")
-                Text("IPTV直播 · ${if (BuildConfig.FLAVOR == "pad") "Pad 版（仅支持安卓 Pad）" else "TV 版"} · v$version · NB风起")
+                Text("IPTV直播 · ${displayTypeName(settingsViewModel.appDeviceDisplayType)} · v$version · NB风起")
             }
         },
         confirmButton = {

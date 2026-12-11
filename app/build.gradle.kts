@@ -36,20 +36,6 @@ android {
         }
     }
 
-    flavorDimensions += "device"
-    productFlavors {
-        create("tv") {
-            dimension = "device"
-            manifestPlaceholders["appLabel"] = "IPTV直播"
-        }
-        create("pad") {
-            dimension = "device"
-            applicationIdSuffix = ".pad"
-            // TV / Pad 应用名称统一为「IPTV直播」，版本类型在「关于」页区分
-            manifestPlaceholders["appLabel"] = "IPTV直播"
-        }
-    }
-
     buildTypes {
         release {
             isMinifyEnabled = true

@@ -60,9 +60,10 @@ jobs:
           fi
 
       - name: 生成apk
-        run: chmod +x ./gradlew && ./gradlew assembleTvRelease assemblePadRelease --no-daemon 2>&1 | tee build.log
+        run: chmod +x ./gradlew && ./gradlew assembleRelease --no-daemon 2>&1 | tee build.log
         shell: bash
         # 注意：pipefail 让 tee 之后的退出码仍反映 Gradle 结果
+        # 单包：TV / Pad / 手机界面都在同一个 APK 内，用设置里的「显示模式」切换
 
       - name: 保存失败日志
         if: failure()
@@ -108,16 +109,13 @@ jobs:
           set -euo pipefail
           shopt -s nullglob
           mkdir -p artifacts
-          # TV / Pad 两个 flavor 各产出一个 APK，统一收集到 artifacts 并按版本重命名
-          for flavor in tv pad; do
-            for file in app/build/outputs/apk/${flavor}/release/*.apk; do
-              cp "$file" "artifacts/mytv-android-${flavor}-${VERSION}.apk"
-            done
-          done
-          if [ -z "$(ls -A artifacts 2>/dev/null)" ]; then
-            echo "::error::未找到 tv/pad flavor 的 APK 产物"
+          # 单包：一个 APK 覆盖 TV / Pad / 手机三种显示模式
+          files=(app/build/outputs/apk/release/*.apk)
+          if [ ${#files[@]} -eq 0 ]; then
+            echo "::error::未找到 release APK 产物"
             exit 1
           fi
+          cp "${files[0]}" "artifacts/mytv-android-${VERSION}.apk"
           ls -lh artifacts/*.apk
 
       - name: 准备 artifacts
@@ -133,12 +131,7 @@ jobs:
           omitNameDuringUpdate: true
           omitPrereleaseDuringUpdate: true
           allowUpdates: true
-          # 显式顺序：TV 包必须排在 Pad 包之前。
-          # 1.6.22 及更早版本的更新解析器固化在 APK 内、取 assets 中第一个 apk；
-          # 若 Pad 在前，老用户检查更新会被装成 Pad 版。
-          artifacts: |
-            artifacts/mytv-android-tv-${{ steps.version.outputs.version }}.apk
-            artifacts/mytv-android-pad-${{ steps.version.outputs.version }}.apk
+          artifacts: artifacts/mytv-android-${{ steps.version.outputs.version }}.apk
 
       # 用 API 直接写入 Release 说明（release-action 的 body_path 在更新已有 Release 时不稳定）
       - name: 写入 Release 更新说明
@@ -178,9 +171,8 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
           set -e
-          # 显式顺序：TV 在前、Pad 在后。静态 version.json 的 assets[0] 会被
-          # 1.6.22 及更早版本的固化解析器当作更新包；Pad 在前会导致老用户装成 Pad 版。
-          APK_NAMES=$(printf 'mytv-android-tv-%s.apk\nmytv-android-pad-%s.apk' "$VERSION" "$VERSION")
+          # 单包：只有一个 APK，资产名以数字开头确保 GitHub API 排序稳定
+          APK_NAMES="mytv-android-${VERSION}.apk"
           TMP_JSON=$(mktemp)
           # 从 release_notes.json 读取转义后的说明，避免多行文本破坏 JSON 结构
           python3 - "$VERSION" "$TMP_JSON" $APK_NAMES <<'PY'

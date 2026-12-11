@@ -4,7 +4,6 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import top.yogiczy.mytv.BuildConfig
 import top.yogiczy.mytv.data.entities.GitRelease
 
 class GiteeGitReleaseParser : GitReleaseParser {
@@ -16,10 +15,10 @@ class GiteeGitReleaseParser : GitReleaseParser {
         val json = Json.parseToJsonElement(data).jsonObject
 
         val assets = json.getValue("assets").jsonArray
-        val flavorPrefix = "mytv-android-${BuildConfig.FLAVOR}-"
+        // 单包：一个 APK 同时包含 TV / Pad / 手机界面，用设置里的「显示模式」切换
         val apkAsset = assets.firstOrNull { asset ->
             val name = asset.jsonObject["name"]?.jsonPrimitive?.content ?: ""
-            name.contains(flavorPrefix, ignoreCase = true) && name.endsWith(".apk", ignoreCase = true)
+            name.endsWith(".apk", ignoreCase = true)
         } ?: assets.firstOrNull()
 
         return GitRelease(
