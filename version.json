@@ -1,10 +1,14 @@
 {
-  "tag_name": "v1.6.22",
-  "body": "### 修复网页线路「声音先出来、加载慢、音画不同步」\n- 根因：v1.6.21 取流期间前台仍在渲染会自动播放的网页播放器（先出声），后台第二个 WebView 又在抓流（抢资源、慢），抓到后切原生重新缓冲（画面迟到）。\n- 取流期间改为黑屏静默，不再渲染会出声的网页播放器；抓到 m3u8 后一次性交给原生播放器，音画同步。\n- 取流 WebView 注入静音脚本（覆盖 video.play + 定时兜底），即使不可见也不会漏出声音。\n- 取流阶段屏蔽图片等静态资源，缩短首屏时间；超时从 20 秒降到 12 秒，失败更快回退网页播放保底。",
+  "tag_name": "v1.6.23",
+  "body": "新增独立 Pad 版本：Releases 拆分 TV 版与 Pad 版两个安装包，Pad 版包名 top.yogiczy.mytv.pad，可与 TV 版同时安装；Pad 版强制横屏，按 WindowSizeClass 自动适配主流平板分辨率，触摸频道列表 / 线路 / 设置齐全；更新检测按 flavor 选择对应包，避免互相装错。ABI 保持 ARM 32/64 与 x86_64。",
   "assets": [
     {
-      "name": "mytv-android-release.apk-1.6.22.apk",
-      "browser_download_url": "https://github.com/nbqcw123/mytv-android/releases/download/v1.6.22/mytv-android-release.apk-1.6.22.apk"
+      "name": "mytv-android-tv-1.6.23.apk",
+      "browser_download_url": "https://github.com/nbqcw123/mytv-android/releases/download/v1.6.23/mytv-android-tv-1.6.23.apk"
+    },
+    {
+      "name": "mytv-android-pad-1.6.23.apk",
+      "browser_download_url": "https://github.com/nbqcw123/mytv-android/releases/download/v1.6.23/mytv-android-pad-1.6.23.apk"
     }
   ]
 }

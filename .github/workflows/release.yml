@@ -60,7 +60,7 @@ jobs:
           fi
 
       - name: 生成apk
-        run: chmod +x ./gradlew && ./gradlew assembleRelease --no-daemon 2>&1 | tee build.log
+        run: chmod +x ./gradlew && ./gradlew assembleTvRelease assemblePadRelease --no-daemon 2>&1 | tee build.log
         shell: bash
         # 注意：pipefail 让 tee 之后的退出码仍反映 Gradle 结果
 
@@ -105,19 +105,24 @@ jobs:
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
+          set -euo pipefail
           shopt -s nullglob
-          for file in app/build/outputs/apk/release/app-*.apk; do
-            name=$(basename "$file")
-            abi=${name#app-}
-            abi=${abi%-release.apk}
-            mv "$file" "app/build/outputs/apk/release/mytv-android-${abi}-${VERSION}.apk"
+          mkdir -p artifacts
+          # TV / Pad 两个 flavor 各产出一个 APK，统一收集到 artifacts 并按版本重命名
+          for flavor in tv pad; do
+            for file in app/build/outputs/apk/${flavor}/release/*.apk; do
+              cp "$file" "artifacts/mytv-android-${flavor}-${VERSION}.apk"
+            done
           done
-          ls -lh app/build/outputs/apk/release/*.apk
+          if [ -z "$(ls -A artifacts 2>/dev/null)" ]; then
+            echo "::error::未找到 tv/pad flavor 的 APK 产物"
+            exit 1
+          fi
+          ls -lh artifacts/*.apk
 
       - name: 准备 artifacts
         run: |
-          mkdir -p artifacts
-          cp app/build/outputs/apk/release/*.apk artifacts/
+          ls -lh artifacts/*.apk
 
       - name: Upload Release
         uses: ncipollo/release-action@v1
@@ -168,20 +173,20 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
           set -e
-          APK_NAME=$(basename "$(ls app/build/outputs/apk/release/*.apk | head -1)")
+          APK_NAMES=$(cd artifacts && printf '%s\n' *.apk)
           TMP_JSON=$(mktemp)
           # 从 release_notes.json 读取转义后的说明，避免多行文本破坏 JSON 结构
-          python3 - "$VERSION" "$APK_NAME" "$TMP_JSON" <<'PY'
+          python3 - "$VERSION" "$TMP_JSON" $APK_NAMES <<'PY'
           import sys, json
-          version, apk_name, out = sys.argv[1], sys.argv[2], sys.argv[3]
+          version, out, *apk_names = sys.argv[1:]
           body = open("release_notes.json", encoding="utf-8").read()
           data = {
               "tag_name": f"v{version}",
               "body": json.loads(body),
               "assets": [{
-                  "name": apk_name,
-                  "browser_download_url": f"https://github.com/nbqcw123/mytv-android/releases/download/v{version}/{apk_name}",
-              }],
+                  "name": name,
+                  "browser_download_url": f"https://github.com/nbqcw123/mytv-android/releases/download/v{version}/{name}",
+              } for name in apk_names],
           }
           with open(out, "w", encoding="utf-8") as f:
               json.dump(data, f, ensure_ascii=False, indent=2)

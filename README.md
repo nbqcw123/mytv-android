@@ -7,9 +7,9 @@
 ![GitHub all releases](https://img.shields.io/github/downloads/nbqcw123/mytv-android/total)
 
 </div>
-    <p>使用 Android 原生开发的电视直播软件</p>
-    <p><b>v1.6.22</b></p>
-    <p>本地增强版：DASH / 节目回看 / 自动刷新率 / 解码策略 / 卡死自愈 / 混合模式（网页直播自动全屏） / 局域网 WebUI 诊断面板；安装名「IPTV直播」；应用内更新多节点测速、固定签名可直接覆盖；签名密钥由 GitHub Secrets 托管。变更记录见 CHANGELOG.md</p>
+    <p>使用 Android 原生开发的电视 / 平板直播软件</p>
+    <p><b>v1.6.23</b></p>
+    <p>本地增强版：DASH / 节目回看 / 自动刷新率 / 解码策略 / 卡死自愈 / 混合模式（网页直播自动全屏） / 局域网 WebUI 诊断面板；Releases 提供 TV 版「IPTV直播」与 Pad 版「IPTV直播 Pad」两个安装包（Pad 版包名 top.yogiczy.mytv.pad，可与 TV 版同时安装）；Pad 版强制横屏，按分辨率自动适配；应用内更新按 flavor 选择对应安装包；签名密钥由 GitHub Secrets 托管。变更记录见 CHANGELOG.md</p>
     <p>基于 <a href="https://github.com/yaoxieyoulei/mytv-android">yaoxieyoulei/mytv-android</a> 修改</p>
     <p>原始项目致谢：<a href="https://github.com/lizongying/my-tv">my-tv</a> · <a href="https://github.com/zhumeng11/IPTV">IPV6直播源</a> · <a href="https://github.com/fanmingming/live">live</a></p>
 
@@ -113,9 +113,11 @@
 
 ## 下载与更新
 
-- 从右侧 Releases 下载 APK，或拉取代码本地编译
+- 从右侧 Releases 下载 APK：`mytv-android-tv-*.apk` 为 TV 版，`mytv-android-pad-*.apk` 为 Pad 版；或拉取代码本地编译
+- TV 版与 Pad 版使用不同包名，可以同时安装；各自的应用内更新只会下载对应版本
 - 应用内「应用更新」点击即主动检查，多节点测速自动选最快下载点；弹窗显示本次更新内容与下载进度
-- v1.5.9 起使用固定签名，所有版本可直接覆盖更新；从 v1.5.8 及更早版本升级需先卸载旧版再安装一次
+- v1.5.9 起使用固定签名，同版本线可直接覆盖更新；从 v1.5.8 及更早版本升级需先卸载旧版再安装一次
+- 架构：TV / Pad 两个安装包均支持 ARM 32/64 与 x86_64，不支持 32 位 x86 平板
 
 ## 说明
 
