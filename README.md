@@ -138,3 +138,12 @@
 - [x] DASH / RTSP、自动刷新率、解码策略、音频直通、卡死自愈
 - [x] 混合模式（央视网 / 央视频网页兜底）
 - [x] 局域网 WebUI：配置推送、诊断面板、上传 APK / M3U、备份恢复、运行日志
+
+## 赞赏
+
+<div align="center">
+  <img src="screenshots/reward_qrcode.jpg" width="240" alt="赞赏码" />
+
+谢谢支持！你的鼓励是我前进的动力~
+
+</div>
