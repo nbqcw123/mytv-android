@@ -19,6 +19,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.tv.foundation.lazy.list.TvLazyColumn
 import androidx.tv.material3.Icon
+import top.yogiczy.mytv.BuildConfig
 import top.yogiczy.mytv.data.utils.Constants
 import top.yogiczy.mytv.ui.screens.leanback.components.LeanbackQrcodeDialog
 import top.yogiczy.mytv.ui.theme.LeanbackTheme
@@ -44,6 +45,13 @@ fun LeanbackSettingsCategoryAbout(
             LeanbackSettingsCategoryListItem(
                 headlineContent = "应用版本",
                 trailingContent = packageInfo.versionName,
+            )
+        }
+
+        item {
+            LeanbackSettingsCategoryListItem(
+                headlineContent = "版本类型",
+                trailingContent = if (BuildConfig.FLAVOR == "pad") "Pad 版（仅支持安卓 Pad）" else "TV 版",
             )
         }
 

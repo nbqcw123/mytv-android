@@ -45,7 +45,8 @@ android {
         create("pad") {
             dimension = "device"
             applicationIdSuffix = ".pad"
-            manifestPlaceholders["appLabel"] = "IPTV直播 Pad"
+            // TV / Pad 应用名称统一为「IPTV直播」，版本类型在「关于」页区分
+            manifestPlaceholders["appLabel"] = "IPTV直播"
         }
     }
 

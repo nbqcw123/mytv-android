@@ -25,6 +25,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import top.yogiczy.mytv.BuildConfig
 import top.yogiczy.mytv.ui.screens.leanback.settings.LeanbackSettingsViewModel
 import top.yogiczy.mytv.ui.utils.HttpServer
 import top.yogiczy.mytv.ui.utils.SP
@@ -146,7 +147,7 @@ fun PadSettingsDialog(
 
                 Divider()
                 Text("WebUI：${HttpServer.serverUrl}")
-                Text("版本：$version · NB风起")
+                Text("IPTV直播 · ${if (BuildConfig.FLAVOR == "pad") "Pad 版（仅支持安卓 Pad）" else "TV 版"} · v$version · NB风起")
             }
         },
         confirmButton = {

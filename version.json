@@ -3,12 +3,12 @@
   "body": "### 新增独立 Pad 版本\n- Releases 拆分为 **TV 版** 与 **Pad 版** 两个安装包；Pad 版包名 `top.yogiczy.mytv.pad`，可与 TV 版同时安装。\n- Pad 版强制横屏，按 `WindowSizeClass` 自动适配主流平板分辨率：宽屏左侧常驻频道/EPG 栏，中等及以下宽度改为按钮唤出。\n- Pad 版新增触摸操作：频道列表、上一/下一频道、上一/下一线路、播放/暂停、线路切换弹窗、设置弹窗（直播源、节目单、缓存、备用线路、比例、界面密度、字体、WebUI 地址）。\n- Pad 版复用现有 Media3 播放核心、WebView 备用线路与节目单逻辑，TV 版功能不受影响。\n- 更新检测按当前 flavor 选择对应安装包，避免 TV / Pad 互相装错。\n- ABI 范围保持现状：ARM 32/64 与 x86_64 通用，不覆盖 32 位 x86 平板。",
   "assets": [
     {
-      "name": "mytv-android-pad-1.6.23.apk",
-      "browser_download_url": "https://github.com/nbqcw123/mytv-android/releases/download/v1.6.23/mytv-android-pad-1.6.23.apk"
-    },
-    {
       "name": "mytv-android-tv-1.6.23.apk",
       "browser_download_url": "https://github.com/nbqcw123/mytv-android/releases/download/v1.6.23/mytv-android-tv-1.6.23.apk"
+    },
+    {
+      "name": "mytv-android-pad-1.6.23.apk",
+      "browser_download_url": "https://github.com/nbqcw123/mytv-android/releases/download/v1.6.23/mytv-android-pad-1.6.23.apk"
     }
   ]
 }
