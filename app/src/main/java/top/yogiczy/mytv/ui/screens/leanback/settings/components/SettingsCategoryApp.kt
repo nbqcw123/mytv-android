@@ -51,16 +51,17 @@ fun LeanbackSettingsCategoryApp(
 
             LeanbackSettingsCategoryListItem(
                 headlineContent = "显示模式",
-                supportingContent = "TV / Pad / 手机，重启应用后生效",
+                supportingContent = "TV / Pad，重启应用后生效",
                 trailingContent = when (settingsViewModel.appDeviceDisplayType) {
                     SP.AppDeviceDisplayType.LEANBACK -> "TV"
                     SP.AppDeviceDisplayType.PAD -> "Pad"
                     SP.AppDeviceDisplayType.MOBILE -> "手机"
                 },
                 onSelected = {
-                    settingsViewModel.appDeviceDisplayType = SP.AppDeviceDisplayType.entries[
-                        (settingsViewModel.appDeviceDisplayType.ordinal + 1) % SP.AppDeviceDisplayType.entries.size
-                    ]
+                    settingsViewModel.appDeviceDisplayType =
+                        if (settingsViewModel.appDeviceDisplayType == SP.AppDeviceDisplayType.PAD)
+                            SP.AppDeviceDisplayType.LEANBACK
+                        else SP.AppDeviceDisplayType.PAD
                     Toast.makeText(context, "已切换，重启应用后生效", Toast.LENGTH_SHORT).show()
                 },
             )

@@ -154,9 +154,10 @@ fun PadSettingsDialog(
 
                 OutlinedButton(
                     onClick = {
-                        settingsViewModel.appDeviceDisplayType = SP.AppDeviceDisplayType.entries[
-                            (settingsViewModel.appDeviceDisplayType.ordinal + 1) % SP.AppDeviceDisplayType.entries.size
-                        ]
+                        settingsViewModel.appDeviceDisplayType =
+                            if (settingsViewModel.appDeviceDisplayType == SP.AppDeviceDisplayType.PAD)
+                                SP.AppDeviceDisplayType.LEANBACK
+                            else SP.AppDeviceDisplayType.PAD
                         (context as? Activity)?.recreate()
                     },
                     modifier = Modifier.fillMaxWidth(),

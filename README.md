@@ -9,8 +9,8 @@
 </div>
     <p>使用 Android 原生开发的电视 / 平板直播软件</p>
     <p><b>特别说明：本项目为空壳播放器，本身不含任何频道，需投喂第三方直播源方可正常使用。</b></p>
-    <p><b>v1.6.23</b></p>
-    <p>本地增强版：DASH / 节目回看 / 自动刷新率 / 解码策略 / 卡死自愈 / 混合模式（网页直播自动全屏） / 局域网 WebUI 诊断面板；<b>单一安装包</b>，TV / Pad / 手机三套界面都在包内，在「设置 → 应用 → 显示模式」切换、重启生效（默认 TV）；Pad 模式强制横屏，按分辨率自动适配；签名密钥由 GitHub Secrets 托管。变更记录见 CHANGELOG.md</p>
+    <p><b>v1.6.24</b></p>
+    <p>本地增强版：DASH / 节目回看 / 自动刷新率 / 解码策略 / 卡死自愈 / 混合模式（网页直播自动全屏） / 局域网 WebUI 诊断面板；<b>单一安装包</b>，包内含 TV / Pad 两套界面，无单独的手机包 / Pad 包，在「设置 → 应用 → 显示模式」切换、重启生效（默认 TV）；Pad 模式强制横屏，按分辨率自动适配；签名密钥由 GitHub Secrets 托管。变更记录见 CHANGELOG.md</p>
     <p>基于 <a href="https://github.com/yaoxieyoulei/mytv-android">yaoxieyoulei/mytv-android</a> 修改</p>
     <p>原始项目致谢：<a href="https://github.com/lizongying/my-tv">my-tv</a> · <a href="https://github.com/zhumeng11/IPTV">IPV6直播源</a> · <a href="https://github.com/fanmingming/live">live</a></p>
 
@@ -140,7 +140,7 @@
 ## 下载与更新
 
 - 从右侧 Releases 下载唯一的 APK（`mytv-android-*.apk`），或拉取代码本地编译
-- **单一安装包**：包内同时包含 TV / Pad / 手机三套界面，默认进入 TV 界面；在「设置 → 应用 → 显示模式」中切换（TV / Pad / 手机），**重启应用后生效**
+- **单一安装包**：包内包含 TV / Pad 两套界面，默认进入 TV 界面；在「设置 → 应用 → 显示模式」中切换（TV / Pad），**重启应用后生效**；没有单独的手机包，手机界面目前为空壳占位、暂不可用
 - 应用名称统一为「IPTV直播」，包名统一为 `top.yogiczy.mytv`；当前显示模式可在「设置 → 关于 → 显示模式」中查看
 - **Pad 模式仅适用于安卓 Pad（Android 平板）**，强制横屏并按分辨率自动适配；TV 模式适用于智能电视与电视盒子
 - 老版本（v1.6.22 及之前）检查更新会下载同一个安装包，默认仍进 TV 界面，不会被换成别的版本

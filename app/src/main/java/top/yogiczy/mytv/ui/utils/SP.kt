@@ -106,9 +106,11 @@ object SP {
     var appBootLaunch: Boolean by boolPref(K_APP_BOOT_LAUNCH, false)
     var appLastLatestVersion: String by stringPref(K_APP_LAST_LATEST_VERSION, "")
     var appDeviceDisplayType: AppDeviceDisplayType
-        get() = enumValues<AppDeviceDisplayType>()
-            .firstOrNull { it.value == sp.getInt(K_APP_DEVICE_DISPLAY_TYPE, AppDeviceDisplayType.LEANBACK.value) }
-            ?: AppDeviceDisplayType.LEANBACK
+        get() = when (sp.getInt(K_APP_DEVICE_DISPLAY_TYPE, AppDeviceDisplayType.LEANBACK.value)) {
+            AppDeviceDisplayType.PAD.value -> AppDeviceDisplayType.PAD
+            // MOBILE(手机)模式已移除：旧版本存下的手机模式值统一回退到 TV，避免进入空壳页
+            else -> AppDeviceDisplayType.LEANBACK
+        }
         set(value) = sp.edit().putInt(K_APP_DEVICE_DISPLAY_TYPE, value.value).apply()
     var debugShowFps: Boolean by boolPref(K_DEBUG_SHOW_FPS, false)
     var debugShowVideoPlayerMetadata: Boolean by boolPref(K_DEBUG_SHOW_VIDEO_PLAYER_METADATA, false)

@@ -12,9 +12,9 @@ class MainActivity : ComponentActivity() {
         Logger.resetHistory()
 
         val activityClass = when (SP.appDeviceDisplayType) {
-            SP.AppDeviceDisplayType.LEANBACK -> LeanbackActivity::class.java
-            SP.AppDeviceDisplayType.MOBILE -> MobileActivity::class.java
             SP.AppDeviceDisplayType.PAD -> PadActivity::class.java
+            // LEANBACK / MOBILE(旧兼容) 一律进 TV 界面
+            else -> LeanbackActivity::class.java
         }
 
         // TODO 切换时变化生硬
