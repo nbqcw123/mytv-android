@@ -122,6 +122,43 @@ jobs:
         run: |
           ls -lh artifacts/*.apk
 
+      # release-action 更新已有 Release 时只覆盖同名资产、不会删除旧资产。
+      # 单包方案必须保证 Release 里始终只有一个 apk，否则老版本取第一个 apk
+      # 会拿到旧版本，因此上传前先清空所有历史 apk。
+      - name: 清理旧 APK 资产
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -e
+          python3 - <<'PY'
+          import os, json, urllib.request, urllib.error
+          token = os.environ["GITHUB_TOKEN"]
+          version = os.environ["VERSION"]
+          headers = {
+              "Authorization": f"Bearer {token}",
+              "Accept": "application/vnd.github+json",
+              "User-Agent": "mytv-release-bot",
+          }
+          repo = "https://api.github.com/repos/nbqcw123/mytv-android"
+          try:
+              req = urllib.request.Request(f"{repo}/releases/tags/v{version}", headers=headers)
+              with urllib.request.urlopen(req, timeout=30) as resp:
+                  release = json.load(resp)
+          except urllib.error.HTTPError as e:
+              if e.code == 404:
+                  print("Release 不存在，跳过清理")
+                  raise SystemExit(0)
+              raise
+          for asset in release.get("assets", []):
+              if asset["name"].lower().endswith(".apk"):
+                  req = urllib.request.Request(
+                      f"{repo}/releases/assets/{asset['id']}", method="DELETE", headers=headers
+                  )
+                  with urllib.request.urlopen(req, timeout=30):
+                      print("已删除旧资产:", asset["name"])
+          PY
+
       - name: Upload Release
         uses: ncipollo/release-action@v1
         with:
