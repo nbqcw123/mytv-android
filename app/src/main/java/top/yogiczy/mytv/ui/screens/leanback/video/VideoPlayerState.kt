@@ -69,6 +69,9 @@ class LeanbackVideoPlayerState(
 
     fun initialize() {
         instance.initialize()
+        // 固定/自动拉伸比例在初始化时即生效（如 Pad 全屏、16:9、4:3），
+        // 无需等待视频分辨率回调；原始比例（null）则仍由回调按视频实际尺寸设置。
+        defaultAspectRatioProvider()?.let { aspectRatio = it }
         instance.onResolution { width, height ->
             val defaultAspectRatio = defaultAspectRatioProvider()
 

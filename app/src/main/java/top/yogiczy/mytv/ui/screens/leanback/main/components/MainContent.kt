@@ -63,13 +63,21 @@ fun LeanbackMainContent(
 
     val videoPlayerState = rememberLeanbackVideoPlayerState(
         defaultAspectRatioProvider = {
-            when (settingsViewModel.videoPlayerAspectRatio) {
+            // 屏幕宽高比（宽 / 高），用于自动拉伸铺满全屏
+            val screenAspectRatio =
+                configuration.screenWidthDp.toFloat() / configuration.screenHeightDp.toFloat()
+            // Pad 模式始终按屏幕比例自动铺满全屏；TV 模式遵循用户的画面比例设置
+            val effectiveRatio = if (SP.appDeviceDisplayType == SP.AppDeviceDisplayType.PAD) {
+                SP.VideoPlayerAspectRatio.AUTO
+            } else {
+                settingsViewModel.videoPlayerAspectRatio
+            }
+            when (effectiveRatio) {
                 SP.VideoPlayerAspectRatio.ORIGINAL -> null
                 SP.VideoPlayerAspectRatio.SIXTEEN_NINE -> 16f / 9f
                 SP.VideoPlayerAspectRatio.FOUR_THREE -> 4f / 3f
-                SP.VideoPlayerAspectRatio.AUTO -> {
-                    configuration.screenHeightDp.toFloat() / configuration.screenWidthDp.toFloat()
-                }
+                // 自动拉伸：按屏幕比例铺满（修复原 height/width 颠倒导致无法全屏的 bug）
+                SP.VideoPlayerAspectRatio.AUTO -> screenAspectRatio
             }
         }
     )
