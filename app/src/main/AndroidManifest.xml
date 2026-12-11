@@ -61,9 +61,11 @@
 
         <activity
             android:name=".activities.PadActivity"
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|keyboardHidden"
             android:exported="true"
             android:screenOrientation="sensorLandscape"
-            android:theme="@style/Theme.MyTV" />
+            android:theme="@style/Theme.MyTV.Leanback"
+            tools:ignore="DiscouragedApi" />
 
         <receiver
             android:name=".BootReceiver"

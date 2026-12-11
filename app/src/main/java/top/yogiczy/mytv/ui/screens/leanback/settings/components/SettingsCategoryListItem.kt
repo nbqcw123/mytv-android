@@ -86,6 +86,12 @@ fun LeanbackSettingsCategoryListItem(
                         else if (remoteConfig) showServerUrlDialog = true
                     } else focusRequester.requestFocus()
                 },
+                // 触摸单击直接确认，无需先聚焦（Pad/触屏友好）
+                onTouchSelect = {
+                    if (onSelected != null) onSelected()
+                    else if (remoteConfig) showServerUrlDialog = true
+                    else focusRequester.requestFocus()
+                },
                 onLongSelect = {
                     if (isFocused) onLongSelected()
                     else focusRequester.requestFocus()

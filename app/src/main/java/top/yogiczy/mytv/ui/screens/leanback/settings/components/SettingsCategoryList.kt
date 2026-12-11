@@ -92,7 +92,13 @@ private fun LeanbackSettingsCategoryItem(
                 onSelect = {
                     if (isFocused) focusManager.moveFocus(FocusDirection.Right)
                     else focusRequester.requestFocus()
-                }
+                },
+                onTouchSelect = {
+                    // 触摸直接切换分类并把焦点交给右侧内容区
+                    onFocused()
+                    focusRequester.requestFocus()
+                    focusManager.moveFocus(FocusDirection.Right)
+                },
             ),
     )
 }

@@ -101,6 +101,9 @@ fun Modifier.handleLeanbackKeyEvents(
     onDown: () -> Unit = {},
     onLongDown: () -> Unit = {},
     onSelect: () -> Unit = {},
+    // 触摸单击专用回调：Pad 触摸单击直接确认，无需像遥控器那样先聚焦再确认。
+    // 为空时回退到 onSelect，TV 遥控器行为完全不变。
+    onTouchSelect: (() -> Unit)? = null,
     onLongSelect: () -> Unit = {},
     onSettings: () -> Unit = {},
     onNumber: (Int) -> Unit = {},
@@ -156,7 +159,7 @@ fun Modifier.handleLeanbackKeyEvents(
     ),
 ).pointerInput(key) {
     detectTapGestures(
-        onTap = { onSelect() },
+        onTap = { (onTouchSelect ?: onSelect)() },
         onLongPress = { onLongSelect() },
         onDoubleTap = { onSettings() },
     )

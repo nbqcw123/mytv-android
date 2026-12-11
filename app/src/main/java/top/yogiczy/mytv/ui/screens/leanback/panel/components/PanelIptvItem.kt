@@ -77,6 +77,8 @@ fun LeanbackPanelIptvItem(
                     if (isFocused) onIptvSelected()
                     else focusRequester.requestFocus()
                 },
+                // 触摸单击直接选台（Pad/触屏友好），遥控器仍保持先聚焦再确认
+                onTouchSelect = { onIptvSelected() },
                 onLongSelect = {
                     if (isFocused) onIptvFavoriteToggle()
                     else focusRequester.requestFocus()
