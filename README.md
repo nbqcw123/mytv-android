@@ -8,6 +8,7 @@
 
 </div>
     <p>使用 Android 原生开发的电视 / 平板直播软件</p>
+    <p><b>特别说明：本项目为空壳播放器，本身不含任何频道，需投喂第三方直播源方可正常使用。</b></p>
     <p><b>v1.6.23</b></p>
     <p>本地增强版：DASH / 节目回看 / 自动刷新率 / 解码策略 / 卡死自愈 / 混合模式（网页直播自动全屏） / 局域网 WebUI 诊断面板；Releases 提供 TV 版「IPTV直播」与 Pad 版「IPTV直播 Pad」两个安装包（Pad 版包名 top.yogiczy.mytv.pad，可与 TV 版同时安装）；Pad 版强制横屏，按分辨率自动适配；应用内更新按 flavor 选择对应安装包；签名密钥由 GitHub Secrets 托管。变更记录见 CHANGELOG.md</p>
     <p>基于 <a href="https://github.com/yaoxieyoulei/mytv-android">yaoxieyoulei/mytv-android</a> 修改</p>
@@ -110,6 +111,31 @@
 - **配置管理**：上传本地 M3U 源、配置备份 / 恢复（JSON）
 - **应用升级**：上传本地 APK，电视端更新安装
 - **运行日志**：仅显示本次启动后的日志
+
+## 直播源与节目单推荐
+
+> 本项目是空壳播放器，本身不含任何频道与节目数据，需自行添加直播源（m3u / tvbox）。以下为 GitHub 上活跃维护的热门项目，地址均于 2026-12 实测可访问。仅用于技术学习与测试，请遵守当地法律法规。
+
+### 直播源推荐
+
+| 项目 | 订阅地址 | 说明 |
+|---|---|---|
+| [suxuang/myIPTV](https://github.com/suxuang/myIPTV) | `https://raw.githubusercontent.com/suxuang/myIPTV/main/ipv4.m3u` | 5.1k Star，央视 / 卫视较全，内置台标，自带 `x-tvg-url` 节目单 |
+| [Kimentanm/aptv](https://github.com/Kimentanm/aptv) | `https://raw.githubusercontent.com/Kimentanm/aptv/master/m3u/iptv.m3u` | 3k Star，APT V 官方源，自带节目单地址 |
+| [Guovin/iptv-api](https://github.com/Guovin/iptv-api) | `https://raw.githubusercontent.com/Guovin/iptv-api/gd/output/result.m3u` | 26k Star，自动采集测速，另有 `/ipv4/m3u`、`/ipv6/m3u` 接口 |
+| [mzky/checklist](https://github.com/mzky/checklist) | `https://raw.githubusercontent.com/mzky/checklist/master/itvlist.m3u` | 聚合源，建议开启自动刷新 |
+| [iptv-org/iptv](https://github.com/iptv-org/iptv) | `https://iptv-org.github.io/iptv/index.m3u` | 146k Star，全球公开频道，可按国家 / 语言加载子集 |
+
+> **注意：运营商网络会显著影响实际播放**（同一源在电信 / 联通 / 移动 / 教育网表现不同，部分源需 IPv6 或内网环境）。上表地址只保证"能取到频道清单"，不代表每条频道都能播；**如遇卡顿、黑屏、无法播放，请更换其他直播源**。源站随时可能失效，请以各项目最新地址为准。
+
+### 节目单（EPG）推荐
+
+| 项目 | 订阅地址 | 说明 |
+|---|---|---|
+| [zhi35/iptv](https://github.com/zhi35/iptv) | `https://raw.githubusercontent.com/zhi35/iptv/master/epg.xml.gz` | 528 Star，每日自动更新，央视 / 卫视 / 地方，gzip 省流量 |
+| zhi35/iptv（未压缩） | `https://raw.githubusercontent.com/zhi35/iptv/master/epg.xml` | 标准 XMLTV，兼容性更好 |
+
+> 本应用「读取直播源节目单」默认开启：上表直播源多数已通过 `x-tvg-url` 内嵌节目单，添加直播源后节目单会自动跟随更新，一般**无需手动填写 EPG 地址**。仅当直播源不带节目单时，才需按「自定义节目单」单独添加上面的 EPG 地址。
 
 ## 下载与更新
 
