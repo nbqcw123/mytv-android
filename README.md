@@ -122,8 +122,8 @@
 ## 说明
 
 - 主要解决 [my_tv](https://github.com/yaoxieyoulei/my_tv)（flutter）在低端设备上播放（4k）视频卡顿掉帧
-- 仅支持 Android 5 及以上
-- 网络环境必须支持 IPV6（默认直播源）
+- 仅支持 Android 5 及以上（TV 版与 Pad 版均为 Android 应用）
+- 暂不支持 iOS / iPadOS
 - 只在自家电视上测过，其他电视稳定性未知
 - 画中画模式默认关闭，且多数电视盒子 ROM 对 TV 端 PiP 支持有限
 
