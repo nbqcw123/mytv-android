@@ -13,6 +13,11 @@ abstract class FileCacheRepository(
 ) {
     companion object {
         private const val MAX_CACHE_SIZE = 10L * 1024 * 1024 // 10MB total
+
+        // 这些缓存负责保存直播源与其内嵌的 EPG 地址、用户上传内容，
+        // 被淘汰会导致「直播源未内嵌节目单」等错误，且无法从网络恢复，必须保留。
+        private val PROTECTED_FILES = setOf("iptv.txt", "uploaded_source.m3u", "uploaded_apk.apk")
+
         private val cacheDir: File
             get() = AppGlobal.cacheDir
 
@@ -23,8 +28,10 @@ abstract class FileCacheRepository(
         private fun evictIfNeeded() {
             val total = getTotalCacheSize()
             if (total <= MAX_CACHE_SIZE) return
-            // Delete oldest files first
+            // 从最旧的文件开始淘汰，但跳过受保护的关键缓存（如 iptv.txt）。
+            // 此前 EPG 大文件写入会触发淘汰并误删 iptv.txt，导致 x-tvg-url 丢失。
             cacheDir.listFiles()
+                ?.filterNot { it.name in PROTECTED_FILES }
                 ?.sortedBy { it.lastModified() }
                 ?.forEach { file ->
                     if (getTotalCacheSize() <= MAX_CACHE_SIZE * 0.7) return

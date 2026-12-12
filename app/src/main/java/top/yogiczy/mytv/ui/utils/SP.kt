@@ -86,6 +86,7 @@ object SP {
     private const val K_EPG_REFRESH_TIME_THRESHOLD = "EPG_REFRESH_TIME_THRESHOLD"
     private const val K_EPG_XML_URL_HISTORY_LIST = "EPG_XML_URL_HISTORY_LIST"
     private const val K_EPG_CATCHUP_ENABLE = "EPG_CATCHUP_ENABLE"
+    private const val K_EPG_DISCOVERED_URL = "EPG_DISCOVERED_URL"
     private const val K_UI_SHOW_EPG_PROGRAMME_PROGRESS = "UI_SHOW_EPG_PROGRAMME_PROGRESS"
     private const val K_UI_USE_CLASSIC_PANEL_SCREEN = "UI_USE_CLASSIC_PANEL_SCREEN"
     private const val K_UI_DENSITY_SCALE_RATIO = "UI_DENSITY_SCALE_RATIO"
@@ -136,6 +137,9 @@ object SP {
     var epgRefreshTimeThreshold: Int by intPref(K_EPG_REFRESH_TIME_THRESHOLD, Constants.EPG_REFRESH_TIME_THRESHOLD)
     var epgXmlUrlHistoryList: Set<String> by stringSetPref(K_EPG_XML_URL_HISTORY_LIST, emptySet())
     var epgCatchupEnable: Boolean by boolPref(K_EPG_CATCHUP_ENABLE, true)
+
+    /** 从直播源解析出的 x-tvg-url，持久化保存，避免缓存文件被淘汰后丢失 */
+    var epgDiscoveredUrl: String by stringPref(K_EPG_DISCOVERED_URL, "")
     var uiShowEpgProgrammeProgress: Boolean by boolPref(K_UI_SHOW_EPG_PROGRAMME_PROGRESS, true)
     var uiUseClassicPanelScreen: Boolean by boolPref(K_UI_USE_CLASSIC_PANEL_SCREEN, false)
     var uiDensityScaleRatio: Float by floatPref(K_UI_DENSITY_SCALE_RATIO, 1f)

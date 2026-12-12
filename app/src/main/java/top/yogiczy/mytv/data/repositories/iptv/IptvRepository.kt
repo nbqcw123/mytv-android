@@ -61,18 +61,26 @@ class IptvRepository : FileCacheRepository("iptv.txt") {
     }
 
     /**
-     * 从已缓存的直播源头部读取 x-tvg-url，作为 EPG 备用地址。
+     * 从直播源原始文本头部解析 x-tvg-url。
      * 兼容 M3U 首行参数、注释行与 tvbox 配置中的 x-tvg-url，支持单引号/双引号/无引号。
-     * 不触发网络请求，只读缓存。
      */
-    suspend fun discoverEpgUrl(): String? = withContext(Dispatchers.IO) {
-        val data = runCatching { getCacheData() }.getOrNull() ?: return@withContext null
+    private fun parseEpgUrl(data: String): String? {
         // 只扫描头部（前 50 行），避免整份源全文匹配到无关内容
         val head = data.lineSequence().take(50).joinToString("\n")
-        Regex("x-tvg-url\\s*=\\s*(?:\"([^\"]+)\"|'([^']+)'|([^\\s,}\"']+))", RegexOption.IGNORE_CASE)
+        return Regex("x-tvg-url\\s*=\\s*(?:\"([^\"]+)\"|'([^']+)'|([^\\s,}\"']+))", RegexOption.IGNORE_CASE)
             .findAll(head)
             .mapNotNull { it.groupValues[1].ifBlank { it.groupValues[2] }.ifBlank { it.groupValues[3] } }
             .firstOrNull { it.startsWith("http", ignoreCase = true) }
+    }
+
+    /**
+     * 获取直播源内嵌的 EPG 地址，作为 EPG 备用地址。
+     * 优先读持久化保存的值（不受缓存文件淘汰影响），为空时回退读取缓存文件。
+     */
+    suspend fun discoverEpgUrl(): String? = withContext(Dispatchers.IO) {
+        val persisted = runCatching { SP.epgDiscoveredUrl }.getOrDefault("")
+        persisted.takeIf { it.isNotBlank() }
+            ?: runCatching { getCacheData() }.getOrNull()?.let { parseEpgUrl(it) }
     }
 
     /**
@@ -120,6 +128,10 @@ class IptvRepository : FileCacheRepository("iptv.txt") {
             val sourceData = getOrRefresh(cacheTime) {
                 fetchSource(sourceUrl)
             }
+
+            // 持久化直播源内嵌的 EPG 地址：即使 iptv.txt 缓存被 EPG 下载挤掉，
+            // 设置页与 EPG 加载仍能拿到正确的 x-tvg-url。切源时会同步刷新此值。
+            runCatching { SP.epgDiscoveredUrl = parseEpgUrl(sourceData).orEmpty() }
 
             val parser = IptvParser.instances.first { it.isSupport(sourceUrl, sourceData) }
             val groupList = parser.parse(sourceData)
