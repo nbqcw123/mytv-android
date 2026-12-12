@@ -118,24 +118,55 @@
 
 ### 直播源推荐
 
-| 项目 | 订阅地址 | 说明 |
-|---|---|---|
-| [suxuang/myIPTV](https://github.com/suxuang/myIPTV) | `https://raw.githubusercontent.com/suxuang/myIPTV/main/ipv4.m3u` | 5.1k Star，央视 / 卫视较全，内置台标，自带 `x-tvg-url` 节目单 |
-| [Kimentanm/aptv](https://github.com/Kimentanm/aptv) | `https://raw.githubusercontent.com/Kimentanm/aptv/master/m3u/iptv.m3u` | 3k Star，APT V 官方源，自带节目单地址 |
-| [Guovin/iptv-api](https://github.com/Guovin/iptv-api) | `https://raw.githubusercontent.com/Guovin/iptv-api/gd/output/result.m3u` | 26k Star，自动采集测速，另有 `/ipv4/m3u`、`/ipv6/m3u` 接口 |
-| [mzky/checklist](https://github.com/mzky/checklist) | `https://raw.githubusercontent.com/mzky/checklist/master/itvlist.m3u` | 聚合源，建议开启自动刷新 |
-| [iptv-org/iptv](https://github.com/iptv-org/iptv) | `https://iptv-org.github.io/iptv/index.m3u` | 146k Star，全球公开频道，可按国家 / 语言加载子集 |
+> 地址框右上角有复制图标，**点击即可一键复制**（GitHub 原生功能）。
 
-> **注意：运营商网络会显著影响实际播放**（同一源在电信 / 联通 / 移动 / 教育网表现不同，部分源需 IPv6 或内网环境）。上表地址只保证"能取到频道清单"，不代表每条频道都能播；**如遇卡顿、黑屏、无法播放，请更换其他直播源**。源站随时可能失效，请以各项目最新地址为准。
+1. **[suxuang/myIPTV](https://github.com/suxuang/myIPTV)** — 5.1k Star，央视 / 卫视较全，内置台标，自带 `x-tvg-url` 节目单
+
+   ```
+   https://raw.githubusercontent.com/suxuang/myIPTV/main/ipv4.m3u
+   ```
+
+2. **[Kimentanm/aptv](https://github.com/Kimentanm/aptv)** — 3k Star，APT V 官方源，自带节目单地址
+
+   ```
+   https://raw.githubusercontent.com/Kimentanm/aptv/master/m3u/iptv.m3u
+   ```
+
+3. **[Guovin/iptv-api](https://github.com/Guovin/iptv-api)** — 26k Star，自动采集测速，另有 `/ipv4/m3u`、`/ipv6/m3u` 接口
+
+   ```
+   https://raw.githubusercontent.com/Guovin/iptv-api/gd/output/result.m3u
+   ```
+
+4. **[mzky/checklist](https://github.com/mzky/checklist)** — 聚合源，建议开启自动刷新
+
+   ```
+   https://raw.githubusercontent.com/mzky/checklist/master/itvlist.m3u
+   ```
+
+5. **[iptv-org/iptv](https://github.com/iptv-org/iptv)** — 146k Star，全球公开频道，可按国家 / 语言加载子集
+
+   ```
+   https://iptv-org.github.io/iptv/index.m3u
+   ```
+
+> **注意：运营商网络会显著影响实际播放**（同一源在电信 / 联通 / 移动 / 教育网表现不同，部分源需 IPv6 或内网环境）。上述地址只保证"能取到频道清单"，不代表每条频道都能播；**如遇卡顿、黑屏、无法播放，请更换其他直播源**。源站随时可能失效，请以各项目最新地址为准。
 
 ### 节目单（EPG）推荐
 
-| 项目 | 订阅地址 | 说明 |
-|---|---|---|
-| [zhi35/iptv](https://github.com/zhi35/iptv) | `https://raw.githubusercontent.com/zhi35/iptv/master/epg.xml.gz` | 528 Star，每日自动更新，央视 / 卫视 / 地方，gzip 省流量 |
-| zhi35/iptv（未压缩） | `https://raw.githubusercontent.com/zhi35/iptv/master/epg.xml` | 标准 XMLTV，兼容性更好 |
+1. **[zhi35/iptv](https://github.com/zhi35/iptv)** — 528 Star，每日自动更新，央视 / 卫视 / 地方，gzip 省流量
 
-> 本应用「读取直播源节目单」默认开启：上表直播源多数已通过 `x-tvg-url` 内嵌节目单，添加直播源后节目单会自动跟随更新，一般**无需手动填写 EPG 地址**。仅当直播源不带节目单时，才需按「自定义节目单」单独添加上面的 EPG 地址。
+   ```
+   https://raw.githubusercontent.com/zhi35/iptv/master/epg.xml.gz
+   ```
+
+2. **zhi35/iptv（未压缩）** — 标准 XMLTV，兼容性更好
+
+   ```
+   https://raw.githubusercontent.com/zhi35/iptv/master/epg.xml
+   ```
+
+> 本应用「读取直播源节目单」默认开启：上述直播源多数已通过 `x-tvg-url` 内嵌节目单，添加直播源后节目单会自动跟随更新，一般**无需手动填写 EPG 地址**。仅当直播源不带节目单时，才需按「自定义节目单」单独添加上面的 EPG 地址。
 
 ## 下载与更新
 
