@@ -1,10 +1,10 @@
 {
-  "tag_name": "v1.6.26",
-  "body": "### Pad 画面自动适配分辨率 + 全屏\n- 修复「自动拉伸」画面比例计算颠倒（宽高比算反导致无法铺满）的 bug。\n- Pad 模式画面强制按屏幕比例自动拉伸铺满全屏，无黑边；TV 模式仍遵循「设置 → 播放器 → 全局画面比例」的选择。\n- 初始化时即应用画面比例，视频加载前与网页线路也能正确全屏。",
+  "tag_name": "v1.6.27",
+  "body": "### 修复「直播源 EPG 地址先显示后消失」\n- 根因：加载几十 MB 的节目单会触发缓存淘汰（超过 10MB 时按时间从旧到新删除），误删了保存 `x-tvg-url` 的直播源缓存 `iptv.txt`，导致设置页随后显示「直播源未内嵌节目单」。\n- 修复：从直播源解析出的 EPG 地址同步持久化保存，切换直播源时自动刷新；缓存淘汰加入关键文件白名单（`iptv.txt`、上传的本地源 / 安装包），不再误删。\n- 附带效果：直播源缓存不再被节目单挤掉，缓存时间设置（2/6/12/24h）真正生效，减少重复拉取源站。",
   "assets": [
     {
-      "name": "mytv-android-1.6.26.apk",
-      "browser_download_url": "https://github.com/nbqcw123/mytv-android/releases/download/v1.6.26/mytv-android-1.6.26.apk"
+      "name": "mytv-android-1.6.27.apk",
+      "browser_download_url": "https://github.com/nbqcw123/mytv-android/releases/download/v1.6.27/mytv-android-1.6.27.apk"
     }
   ]
 }
