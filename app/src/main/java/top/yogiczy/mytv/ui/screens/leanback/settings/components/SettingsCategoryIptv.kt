@@ -415,7 +415,7 @@ private fun LeanbackSettingsCategoryIptvPreview() {
             settingsViewModel = LeanbackSettingsViewModel().apply {
                 iptvSourceCacheTime = 7_200_000
                 iptvSourceUrl = "https://iptv-org.github.io/iptv/iptv.m3u"
-                iptvSourceUrlHistoryList = setOf(
+                iptvSourceUrlHistoryList = listOf(
                     "https://iptv-org.github.io/iptv/iptv.m3u",
                     "https://iptv-org.github.io/iptv/iptv2.m3u",
                     "https://iptv-org.github.io/iptv/iptv3.m3u",

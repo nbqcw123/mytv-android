@@ -107,7 +107,7 @@ class LeanbackSettingsViewModel : ViewModel() {
         }
 
     private var _iptvSourceUrlHistoryList by mutableStateOf(SP.iptvSourceUrlHistoryList)
-    var iptvSourceUrlHistoryList: Set<String>
+    var iptvSourceUrlHistoryList: List<String>
         get() = _iptvSourceUrlHistoryList
         set(value) {
             _iptvSourceUrlHistoryList = value
@@ -179,7 +179,7 @@ class LeanbackSettingsViewModel : ViewModel() {
         }
 
     private var _epgXmlUrlHistoryList by mutableStateOf(SP.epgXmlUrlHistoryList)
-    var epgXmlUrlHistoryList: Set<String>
+    var epgXmlUrlHistoryList: List<String>
         get() = _epgXmlUrlHistoryList
         set(value) {
             _epgXmlUrlHistoryList = value

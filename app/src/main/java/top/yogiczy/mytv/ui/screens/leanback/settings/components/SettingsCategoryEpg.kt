@@ -367,7 +367,7 @@ private fun LeanbackSettingsCategoryEpgPreview() {
             modifier = Modifier.padding(20.dp),
             settingsViewModel = LeanbackSettingsViewModel().apply {
                 epgXmlUrl = "https://iptv-org.github.io/epg.xml"
-                epgXmlUrlHistoryList = setOf(
+                epgXmlUrlHistoryList = listOf(
                     "https://iptv-org.github.io/epg.xml",
                     "https://iptv-org.github.io/epg2.xml",
                     "https://iptv-org.github.io/epg3.xml",

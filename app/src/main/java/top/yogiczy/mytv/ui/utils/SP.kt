@@ -2,6 +2,9 @@ package top.yogiczy.mytv.ui.utils
 
 import android.content.Context
 import android.content.SharedPreferences
+import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 import top.yogiczy.mytv.data.utils.Constants
 
 /**
@@ -60,6 +63,23 @@ object SP {
             sp.getStringSet(key, default) ?: default
         operator fun setValue(thisRef: Any?, property: kotlin.reflect.KProperty<*>, value: Set<String>) =
             sp.edit().putStringSet(key, value).apply()
+    }
+
+    /**
+     * 有序字符串列表：用 JSON 数组存储，保证遍历顺序 = 插入顺序。
+     * 写入时按值去重（保留首次出现位置），新旧条目追加到末尾。
+     * 兼容旧版 Set 存储：读到旧数据时迁移为 List。
+     */
+    private fun orderedStringListPref(key: String) = object {
+        operator fun getValue(thisRef: Any?, property: kotlin.reflect.KProperty<*>): List<String> {
+            sp.getString(key, null)?.let { raw ->
+                runCatching { Json.decodeFromString<List<String>>(raw) }.getOrNull()?.let { return it }
+            }
+            // 兼容旧版 stringSet 存储，迁移为有序 List
+            return sp.getStringSet(key, null)?.toList() ?: emptyList()
+        }
+        operator fun setValue(thisRef: Any?, property: kotlin.reflect.KProperty<*>, value: List<String>) =
+            sp.edit().putString(key, Json.encodeToString(value.distinct())).apply()
     }
 
     // ---- Keys ----
@@ -121,7 +141,7 @@ object SP {
     var iptvSourceUrl: String by stringPref(K_IPTV_SOURCE_URL, Constants.IPTV_SOURCE_URL)
     var iptvSourceCacheTime: Long by longPref(K_IPTV_SOURCE_CACHE_TIME, Constants.IPTV_SOURCE_CACHE_TIME)
     var iptvPlayableHostList: Set<String> by stringSetPref(K_IPTV_PLAYABLE_HOST_LIST, emptySet())
-    var iptvSourceUrlHistoryList: Set<String> by stringSetPref(K_IPTV_SOURCE_URL_HISTORY_LIST, emptySet())
+    var iptvSourceUrlHistoryList: List<String> by orderedStringListPref(K_IPTV_SOURCE_URL_HISTORY_LIST)
     var iptvHybridMode: IptvHybridMode
         get() = enumValues<IptvHybridMode>()
             .firstOrNull { it.value == sp.getInt(K_IPTV_HYBRID_MODE, IptvHybridMode.AUTO.value) }
@@ -135,7 +155,7 @@ object SP {
     var epgUseEmbedded: Boolean by boolPref(K_EPG_USE_EMBEDDED, true)
     var epgXmlUrl: String by stringPref(K_EPG_XML_URL, Constants.EPG_XML_URL)
     var epgRefreshTimeThreshold: Int by intPref(K_EPG_REFRESH_TIME_THRESHOLD, Constants.EPG_REFRESH_TIME_THRESHOLD)
-    var epgXmlUrlHistoryList: Set<String> by stringSetPref(K_EPG_XML_URL_HISTORY_LIST, emptySet())
+    var epgXmlUrlHistoryList: List<String> by orderedStringListPref(K_EPG_XML_URL_HISTORY_LIST)
     var epgCatchupEnable: Boolean by boolPref(K_EPG_CATCHUP_ENABLE, true)
 
     /** 从直播源解析出的 x-tvg-url，持久化保存，避免缓存文件被淘汰后丢失 */
