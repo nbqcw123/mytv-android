@@ -1,10 +1,10 @@
 {
-  "tag_name": "v1.6.29",
-  "body": "### 修复节目回看（catchup）无法播放\n- 修复咪咕 / TVBox 风格占位符 `${(b)yyyyMMddHHmmss}` / `${(e)...}` 不被识别，导致回看地址残留占位符无法播放的问题（按本地时区生成时间）。\n- 修复相对路径回看模板（`?playbackbegin=...`）没有拼接到直播源地址、生成无效 URL 的问题。\n- 修复 `catchup=\"none\"` 频道被误判为「可回看」、显示无效回看入口的问题。\n- 实测带 EPG 直播源的回看地址生成正确，可正常拉取对应时段回放流。",
+  "tag_name": "v1.6.30",
+  "body": "### 修复老用户升级后应用打不开（启动闪退）\n- 根因：1.6.28 将直播源/节目单历史列表从 Set 改为 JSON List 存储，但读取时用 getString 去读旧版 Set 类型的 key，Android 类型不匹配抛 ClassCastException；由于主界面创建时即读取这两个字段，导致老用户升级后一进应用就闪退。\n- 修复：读取时增加异常捕获，getString 失败自动回退读取旧 Set 数据并迁移；写入时先清除旧类型值再写 JSON。旧历史数据完整保留。",
   "assets": [
     {
-      "name": "mytv-android-1.6.29.apk",
-      "browser_download_url": "https://github.com/nbqcw123/mytv-android/releases/download/v1.6.29/mytv-android-1.6.29.apk"
+      "name": "mytv-android-1.6.30.apk",
+      "browser_download_url": "https://github.com/nbqcw123/mytv-android/releases/download/v1.6.30/mytv-android-1.6.30.apk"
     }
   ]
 }
