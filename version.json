@@ -1,10 +1,10 @@
 {
-  "tag_name": "v1.6.28",
-  "body": "### 新增直播源/节目单按添加顺序排列\n- 修复新增的自定义直播源与节目单条目位置随机（看起来插到第一条）的问题：历史列表底层从无序的 Set 改为有序 List（JSON 持久化，按值去重保序）。\n- 新添加的条目排在现有条目末尾；已存在的条目保持原位置。旧版历史数据自动迁移，不会丢失。",
+  "tag_name": "v1.6.29",
+  "body": "### 修复节目回看（catchup）无法播放\n- 修复咪咕 / TVBox 风格占位符 `${(b)yyyyMMddHHmmss}` / `${(e)...}` 不被识别，导致回看地址残留占位符无法播放的问题（按本地时区生成时间）。\n- 修复相对路径回看模板（`?playbackbegin=...`）没有拼接到直播源地址、生成无效 URL 的问题。\n- 修复 `catchup=\"none\"` 频道被误判为「可回看」、显示无效回看入口的问题。\n- 实测带 EPG 直播源的回看地址生成正确，可正常拉取对应时段回放流。",
   "assets": [
     {
-      "name": "mytv-android-1.6.28.apk",
-      "browser_download_url": "https://github.com/nbqcw123/mytv-android/releases/download/v1.6.28/mytv-android-1.6.28.apk"
+      "name": "mytv-android-1.6.29.apk",
+      "browser_download_url": "https://github.com/nbqcw123/mytv-android/releases/download/v1.6.29/mytv-android-1.6.29.apk"
     }
   ]
 }
