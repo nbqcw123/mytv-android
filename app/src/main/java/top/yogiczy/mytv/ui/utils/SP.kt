@@ -72,14 +72,20 @@ object SP {
      */
     private fun orderedStringListPref(key: String) = object {
         operator fun getValue(thisRef: Any?, property: kotlin.reflect.KProperty<*>): List<String> {
-            sp.getString(key, null)?.let { raw ->
-                runCatching { Json.decodeFromString<List<String>>(raw) }.getOrNull()?.let { return it }
+            // 注意：旧版本用 putStringSet 存储，若直接 getString 读取同一 key，
+            // Android 会抛 ClassCastException（类型不匹配）导致启动闪退。
+            // 必须用 runCatching 包住，失败后回退读取旧 Set 并迁移。
+            val raw = runCatching { sp.getString(key, null) }.getOrNull()
+            if (!raw.isNullOrBlank()) {
+                runCatching { Json.decodeFromString<List<String>>(raw) }.getOrNull()
+                    ?.let { return it }
             }
             // 兼容旧版 stringSet 存储，迁移为有序 List
-            return sp.getStringSet(key, null)?.toList() ?: emptyList()
+            return runCatching { sp.getStringSet(key, null)?.toList() }.getOrNull()
+                ?: emptyList()
         }
         operator fun setValue(thisRef: Any?, property: kotlin.reflect.KProperty<*>, value: List<String>) =
-            sp.edit().putString(key, Json.encodeToString(value.distinct())).apply()
+            sp.edit().remove(key).putString(key, Json.encodeToString(value.distinct())).apply()
     }
 
     // ---- Keys ----
