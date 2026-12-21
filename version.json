@@ -1,10 +1,10 @@
 {
-  "tag_name": "v1.6.30",
-  "body": "### 修复老用户升级后应用打不开（启动闪退）\n- 根因：1.6.28 将直播源/节目单历史列表从 Set 改为 JSON List 存储，但读取时用 getString 去读旧版 Set 类型的 key，Android 类型不匹配抛 ClassCastException；由于主界面创建时即读取这两个字段，导致老用户升级后一进应用就闪退。\n- 修复：读取时增加异常捕获，getString 失败自动回退读取旧 Set 数据并迁移；写入时先清除旧类型值再写 JSON。旧历史数据完整保留。",
+  "tag_name": "v1.6.31",
+  "body": "### 新增 WebUI 手动上传 M3U 直播源\n- 在「配置 → 直播源」卡片新增「选择文件并推送到软件」入口，可直接上传本地 .m3u / .txt 直播源文件并推送到电视端，无需再进「诊断」页找入口。\n- 上传后的文件作为本地直播源加载，重启应用生效。\n\n### 优化 WebUI 地址输入框\n- 直播源 / 节目单输入框不再回显当前已保存地址，始终为空框，直接输入新地址即可推送；留空推送即恢复默认（不会再写入空串导致直播源加载失败）。",
   "assets": [
     {
-      "name": "mytv-android-1.6.30.apk",
-      "browser_download_url": "https://github.com/nbqcw123/mytv-android/releases/download/v1.6.30/mytv-android-1.6.30.apk"
+      "name": "mytv-android-1.6.31.apk",
+      "browser_download_url": "https://github.com/nbqcw123/mytv-android/releases/download/v1.6.31/mytv-android-1.6.31.apk"
     }
   ]
 }
