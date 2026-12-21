@@ -298,14 +298,6 @@ class LeanbackSettingsViewModel : ViewModel() {
             SP.videoPlayerRtspForceTcp = value
         }
 
-    private var _epgCatchupEnable by mutableStateOf(SP.epgCatchupEnable)
-    var epgCatchupEnable: Boolean
-        get() = _epgCatchupEnable
-        set(value) {
-            _epgCatchupEnable = value
-            SP.epgCatchupEnable = value
-        }
-
     /**
      * 从 SP 重新读取设置。
      * WebUI 推送设置只改 SP，ViewModel 中的快照不会自动变化，
@@ -348,6 +340,5 @@ class LeanbackSettingsViewModel : ViewModel() {
         _videoPlayerAudioPassthrough = SP.videoPlayerAudioPassthrough
         _videoPlayerAutoFrameRate = SP.videoPlayerAutoFrameRate
         _videoPlayerRtspForceTcp = SP.videoPlayerRtspForceTcp
-        _epgCatchupEnable = SP.epgCatchupEnable
     }
 }

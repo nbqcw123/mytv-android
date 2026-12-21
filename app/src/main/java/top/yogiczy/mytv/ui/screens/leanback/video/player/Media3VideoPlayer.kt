@@ -26,6 +26,8 @@ import androidx.media3.exoplayer.hls.HlsMediaSource
 import androidx.media3.exoplayer.rtsp.RtspMediaSource
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import androidx.media3.exoplayer.util.EventLogger
+import androidx.media3.extractor.DefaultExtractorsFactory
+import androidx.media3.extractor.ts.TsExtractor
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -78,6 +80,16 @@ class LeanbackMedia3VideoPlayer(
         },
     )
 
+    /**
+     * 无扩展名的 http 流（udpxy 裸 MPEG-TS 等）用 ProgressiveMediaSource 加载。
+     * Media3 的 TsExtractor 默认要读到 PAT/PMT 才确定音视频 PID；直播流无长度、
+     * 部分老设备探测慢会卡在缓冲。这里显式开启 TS 提取器并允许更宽松的探测：
+     * - MODE_SINGLE_PMT：IPTV 组播流通常单节目单 PMT，跳过多 PMT 探测，首帧更快
+     */
+    private val tsExtractorsFactory = DefaultExtractorsFactory().apply {
+        setTsExtractorMode(TsExtractor.MODE_SINGLE_PMT)
+    }
+
     private val contentTypeAttempts = mutableMapOf<Int, Boolean>()
     private var lastContentType: Int = C.CONTENT_TYPE_OTHER
     private var rtspRetriedWithTcp = false
@@ -106,7 +118,7 @@ class LeanbackMedia3VideoPlayer(
                 .setForceUseRtpTcp(SP.videoPlayerRtspForceTcp || rtspRetriedWithTcp)
                 .createMediaSource(mediaItem)
 
-            C.CONTENT_TYPE_OTHER -> ProgressiveMediaSource.Factory(dataSourceFactory)
+            C.CONTENT_TYPE_OTHER -> ProgressiveMediaSource.Factory(dataSourceFactory, tsExtractorsFactory)
                 .createMediaSource(mediaItem)
 
             else -> {

@@ -115,10 +115,7 @@ fun LeanbackMainContent(
         // 更新弹窗显示时不能让底层 Back 处理器消费按键，否则会直接退出应用
         enabledProvider = { !updateViewModel.showDialog },
         onBackPressed = {
-            if (top.yogiczy.mytv.ui.screens.leanback.video.CatchupController.isCatchup) {
-                top.yogiczy.mytv.ui.screens.leanback.video.CatchupController.backToLive()
-                LeanbackToastState.I.showToast("已返回直播")
-            } else if (mainContentState.isPanelVisible) mainContentState.isPanelVisible = false
+            if (mainContentState.isPanelVisible) mainContentState.isPanelVisible = false
             else if (mainContentState.isSettingsVisible) mainContentState.isSettingsVisible = false
             else if (mainContentState.isQuickPanelVisible) mainContentState.isQuickPanelVisible =
                 false

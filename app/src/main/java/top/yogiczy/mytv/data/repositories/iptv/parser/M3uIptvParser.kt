@@ -22,14 +22,6 @@ class M3uIptvParser : IptvParser {
             val channelName = Regex("tvg-name=\"(.+?)\"").find(line)?.groupValues?.get(1) ?: name
             val groupName = Regex("group-title=\"(.+?)\"").find(line)?.groupValues?.get(1) ?: "其他"
             val tvgId = Regex("tvg-id=\"([^\"]*)\"").find(line)?.groupValues?.get(1) ?: ""
-            val catchupType = Regex("catchup=\"([^\"]*)\"", RegexOption.IGNORE_CASE)
-                .find(line)?.groupValues?.get(1)?.lowercase() ?: ""
-            val catchupTemplate =
-                Regex("catchup-source=\"([^\"]*)\"", RegexOption.IGNORE_CASE)
-                    .find(line)?.groupValues?.get(1) ?: ""
-            val catchupId = Regex("catchup-id=\"([^\"]*)\"", RegexOption.IGNORE_CASE)
-                .find(line)?.groupValues?.get(1)
-                ?: tvgId
 
             iptvList.add(
                 IptvResponseItem(
@@ -37,9 +29,6 @@ class M3uIptvParser : IptvParser {
                     channelName = channelName.trim(),
                     groupName = groupName.trim(),
                     tvgId = tvgId.trim(),
-                    catchupType = catchupType,
-                    catchupTemplate = catchupTemplate.trim(),
-                    catchupId = catchupId.trim(),
                     url = lines.getOrNull(index + 1)?.trim() ?: "",
                 )
             )
@@ -53,9 +42,6 @@ class M3uIptvParser : IptvParser {
                         name = nameEntry.key,
                         channelName = nameEntry.value.first().channelName,
                         tvgId = nameEntry.value.first().tvgId,
-                        catchupType = nameEntry.value.first().catchupType,
-                        catchupTemplate = nameEntry.value.first().catchupTemplate,
-                        catchupId = nameEntry.value.first().catchupId,
                         urlList = nameEntry.value.map { it.url },
                     )
                 })
@@ -68,9 +54,6 @@ class M3uIptvParser : IptvParser {
         val channelName: String,
         val groupName: String,
         val tvgId: String,
-        val catchupType: String,
-        val catchupTemplate: String,
-        val catchupId: String,
         val url: String,
     )
 }

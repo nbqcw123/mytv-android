@@ -34,7 +34,6 @@ import top.yogiczy.mytv.data.entities.EpgProgramme
 import top.yogiczy.mytv.data.entities.EpgProgramme.Companion.isLive
 import top.yogiczy.mytv.data.entities.EpgProgrammeList
 import top.yogiczy.mytv.data.entities.Iptv
-import top.yogiczy.mytv.ui.screens.leanback.video.CatchupController
 import top.yogiczy.mytv.ui.theme.LeanbackTheme
 import top.yogiczy.mytv.ui.utils.handleLeanbackKeyEvents
 import java.text.SimpleDateFormat
@@ -99,12 +98,6 @@ fun LeanbackPanelIptvEpgDialog(
                                         .handleLeanbackKeyEvents(
                                             onSelect = {
                                                 focusRequester.requestFocus()
-                                                if (!programme.isLive()
-                                                    && programme.endAt <= System.currentTimeMillis()
-                                                    && CatchupController.play(iptv, programme)
-                                                ) {
-                                                    onDismissRequest()
-                                                }
                                             },
                                         ),
                                     colors = ListItemDefaults.colors(
@@ -123,11 +116,8 @@ fun LeanbackPanelIptvEpgDialog(
                                     overlineContent = {
                                         val start = timeFormat.format(programme.startAt)
                                         val end = timeFormat.format(programme.endAt)
-                                        val replayable = !programme.isLive()
-                                            && programme.endAt <= System.currentTimeMillis()
-                                            && CatchupController.isAvailable(iptv)
                                         Text(
-                                            text = "$start  ~ $end" + if (replayable) "  ·  可回看" else "",
+                                            text = "$start  ~ $end",
                                             style = MaterialTheme.typography.labelMedium,
                                             modifier = Modifier.alpha(0.8f),
                                         )

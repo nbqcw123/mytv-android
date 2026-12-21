@@ -1,5 +1,19 @@
 # 更新日志
 
+## [1.6.33] - 2026-12-21
+
+### 移除回看功能
+- 完整移除节目回看（catchup）相关代码与入口：设置页「节目回看」开关、节目单中已播节目的「可回看」标记与点击回看、返回直播逻辑、CatchupUrlBuilder / CatchupController、直播源 catchup 字段解析及 SP 持久化项。
+- 同步更新 README，去掉回看相关说明。
+
+### 修复 VLC 能播但本软件无法播放（MP2 音频）
+- 实测用户直播源（浙江民生休闲 / 浙江经视等）为 udpxy 裸 MPEG-TS 流，编码统一为 H.264 视频 + MP2（MPEG-1 Layer II）音频。
+- 根因：Android 系统解码器普遍不支持 MP2；项目内置 FFmpeg 软解库原先只编译了 AAC/MP3/AC3/FLAC/Vorbis/Opus，恰好缺 MP2，导致这些频道无声或无法播放，而 VLC 自带完整 FFmpeg 含 MP2 软解可正常播放。
+- 解决方案：将 FFmpeg 解码库替换为含 mp1/mp2/mp3 等完整解码器的版本（4 个 ABI 全部替换，SHA-256 校验通过），MP2 音频现由软解正常播放。
+
+### 优化裸 TS 直播流播放
+- 对无扩展名的 http 直播流（Progressive）显式配置 TsExtractor 为单 PMT 模式，跳过多余探测，加快首帧、提升组播 TS 播放稳定性。
+
 ## [1.6.32] - 2026-12-21
 
 ### 修复 rtsp 回看地址无法播放
