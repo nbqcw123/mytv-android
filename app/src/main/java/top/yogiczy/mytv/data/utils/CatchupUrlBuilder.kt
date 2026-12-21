@@ -24,6 +24,9 @@ object CatchupUrlBuilder {
     /** TVBox / 咪咕标准占位符：${(b)yyyyMMddHHmmss} / ${(e)HH:mm:ss} */
     private val tvboxPlaceholder = Regex("\\$\\{\\((b|e)\\)([^}]+)\\}", RegexOption.IGNORE_CASE)
 
+    /** 带 scheme 的绝对地址（http/https/rtsp/rtmp 等），直接用作回看地址，不拼到直播源后面 */
+    private val absoluteUrlPattern = Regex("^[a-zA-Z][a-zA-Z0-9+.-]*://")
+
     /** none / false / 0 表示明确不支持回看，不能仅凭字符串非空判断 */
     private val unsupportedTypes = setOf("none", "false", "0", "off", "no")
 
@@ -60,12 +63,12 @@ object CatchupUrlBuilder {
     }
 
     /**
-     * 模板为完整 URL（http...）时直接用；为相对查询串（?... / &...）时拼到基础地址；
-     * 其它相对路径也拼到基础地址去掉查询串后的部分。
+     * 模板为完整 URL（http/https/rtsp/rtmp 等 scheme://）时直接用；
+     * 为相对查询串（?... / &...）时拼到基础地址；其它相对路径也拼到基础地址去掉查询串后的部分。
      */
     private fun resolveTemplate(template: String, base: String): String {
         val t = template.trim()
-        if (t.startsWith("http://", true) || t.startsWith("https://", true)) return t
+        if (absoluteUrlPattern.containsMatchIn(t)) return t
         return when {
             t.startsWith("?") -> base + if (base.contains('?')) "&${t.removePrefix("?")}" else t
             t.startsWith("&") -> base + t
