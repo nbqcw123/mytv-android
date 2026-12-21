@@ -378,18 +378,22 @@
                     <section class="panel">
                         <div class="panel-hd"><span class="dot"></span>直播源<span class="hint">m3u / tvbox</span></div>
                         <div class="panel-bd">
-                            <div class="field-label">自定义直播源地址（留空恢复默认）</div>
-                            <van-field class="url-field" v-model="settings.iptvSourceUrl" type="textarea" rows="3"
+                            <div class="field-label">直播源地址（留空恢复默认，直接输入新地址）</div>
+                            <van-field class="url-field" v-model="iptvSourceInput" type="textarea" rows="3"
                                 placeholder="请输入直播源地址，例如 http://192.168.1.5:2080/m3u/m3u.m3u"></van-field>
                             <van-button class="push-btn" type="primary" block @click="pushIptvSource">推送到软件</van-button>
+                            <div class="field-label">或上传本地 M3U 文件（.m3u / .txt）</div>
+                            <van-uploader :after-read="uploadM3u" accept=".m3u,.txt">
+                                <van-button class="ghost-btn" block>选择文件并推送到软件</van-button>
+                            </van-uploader>
                         </div>
                     </section>
 
                     <section class="panel">
                         <div class="panel-hd"><span class="dot"></span>节目单<span class="hint">xml / xml.gz</span></div>
                         <div class="panel-bd">
-                            <div class="field-label">自定义节目单地址（留空恢复默认）</div>
-                            <van-field class="url-field" v-model="settings.epgXmlUrl" type="textarea" rows="3"
+                            <div class="field-label">节目单地址（留空恢复默认，直接输入新地址）</div>
+                            <van-field class="url-field" v-model="epgXmlInput" type="textarea" rows="3"
                                 placeholder="请输入节目单地址，例如 http://127.0.0.1:8000/epg.xml.gz"></van-field>
                             <div class="field-label" v-if="discoveredEpgUrl">直播源内嵌节目单（自动跟随）</div>
                             <div class="discover-row" v-if="discoveredEpgUrl">
@@ -552,6 +556,9 @@
                 const diagnostics = ref()
                 const pushResult = ref(null)
                 const discoveredEpgUrl = ref('')
+                // 地址输入框只作"输入新地址"用途，不回显当前已保存值；留空推送即恢复默认
+                const iptvSourceInput = ref('')
+                const epgXmlInput = ref('')
 
                 const uaPresets = [
                     { label: 'ExoPlayer（默认）', value: 'ExoPlayer' },
@@ -650,15 +657,16 @@
                 }
 
                 function pushIptvSource() {
+                    // 输入框只提交用户输入；留空由后端恢复默认，避免回显旧值
                     pushPartial({
-                        iptvSourceUrl: settings.value.iptvSourceUrl,
+                        iptvSourceUrl: iptvSourceInput.value,
                         iptvSourceCachedAt: 0,
                     })
                 }
 
                 function pushEpgXml() {
                     pushPartial({
-                        epgXmlUrl: settings.value.epgXmlUrl,
+                        epgXmlUrl: epgXmlInput.value,
                         epgXmlCachedAt: 0,
                         epgCachedHash: 0,
                     })
@@ -728,6 +736,8 @@
                     diagnostics,
                     pushResult,
                     discoveredEpgUrl,
+                    iptvSourceInput,
+                    epgXmlInput,
                     useDiscoveredEpg,
                     uaPresets,
                     uaPreset,

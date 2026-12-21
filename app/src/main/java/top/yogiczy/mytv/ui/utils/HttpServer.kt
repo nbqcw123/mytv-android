@@ -160,11 +160,13 @@ object HttpServer : Loggable() {
         val body = request.getBody<JSONObjectBody>().get()
 
         // 网页端按字段单独推送，未提交的字段保持原样，避免直播源/EPG/UA 互相覆盖
-        body.opt("iptvSourceUrl")?.toString()?.let { iptvSourceUrl ->
+        body.opt("iptvSourceUrl")?.toString()?.let { input ->
+            // 输入框不回显当前值，留空推送即恢复默认；不能直接写空串，否则直播源加载失败
+            val iptvSourceUrl = input.ifBlank { Constants.IPTV_SOURCE_URL }
             if (SP.iptvSourceUrl != iptvSourceUrl) {
                 SP.iptvSourceUrl = iptvSourceUrl
                 // 记录到历史，推送成功后 TV 端「历史直播源」可直接看到带编号的自定义源
-                if (iptvSourceUrl.isNotBlank() && iptvSourceUrl != Constants.IPTV_SOURCE_URL) {
+                if (iptvSourceUrl != Constants.IPTV_SOURCE_URL) {
                     SP.iptvSourceUrlHistoryList = SP.iptvSourceUrlHistoryList + iptvSourceUrl
                 }
                 IptvRepository().clearCache()
@@ -176,10 +178,12 @@ object HttpServer : Loggable() {
             EpgRepository().clearCache()
         }
 
-        body.opt("epgXmlUrl")?.toString()?.let { epgXmlUrl ->
+        body.opt("epgXmlUrl")?.toString()?.let { input ->
+            // 同上：输入框留空推送即恢复默认
+            val epgXmlUrl = input.ifBlank { Constants.EPG_XML_URL }
             if (SP.epgXmlUrl != epgXmlUrl) {
                 SP.epgXmlUrl = epgXmlUrl
-                if (epgXmlUrl.isNotBlank() && epgXmlUrl != Constants.EPG_XML_URL) {
+                if (epgXmlUrl != Constants.EPG_XML_URL) {
                     SP.epgXmlUrlHistoryList = SP.epgXmlUrlHistoryList + epgXmlUrl
                 }
                 EpgRepository().clearCache()
