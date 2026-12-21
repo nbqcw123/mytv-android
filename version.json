@@ -1,10 +1,10 @@
 {
-  "tag_name": "v1.6.31",
-  "body": "### 新增 WebUI 手动上传 M3U 直播源\n- 在「配置 → 直播源」卡片新增「选择文件并推送到软件」入口，可直接上传本地 .m3u / .txt 直播源文件并推送到电视端，无需再进「诊断」页找入口。\n- 上传后的文件作为本地直播源加载，重启应用生效。\n\n### 优化 WebUI 地址输入框\n- 直播源 / 节目单输入框不再回显当前已保存地址，始终为空框，直接输入新地址即可推送；留空推送即恢复默认（不会再写入空串导致直播源加载失败）。",
+  "tag_name": "v1.6.32",
+  "body": "### 修复 rtsp 回看地址无法播放\n- 部分直播源（如电信 IPTV）的回看地址是完整 `rtsp://` URL，旧版本只把 http/https 识别为完整地址，导致 rtsp 地址被误当成相对路径拼到直播地址后面，生成 `http://.../udp/.../rtsp://...` 的无效地址，点回看无法播放。\n- 现在按标准 scheme（`http/https/rtsp/rtmp` 等 `scheme://`）识别完整地址，直接采用回看模板，rtsp 回看恢复正常。",
   "assets": [
     {
-      "name": "mytv-android-1.6.31.apk",
-      "browser_download_url": "https://github.com/nbqcw123/mytv-android/releases/download/v1.6.31/mytv-android-1.6.31.apk"
+      "name": "mytv-android-1.6.32.apk",
+      "browser_download_url": "https://github.com/nbqcw123/mytv-android/releases/download/v1.6.32/mytv-android-1.6.32.apk"
     }
   ]
 }
