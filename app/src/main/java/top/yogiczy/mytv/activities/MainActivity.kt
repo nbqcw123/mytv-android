@@ -4,12 +4,10 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import top.yogiczy.mytv.ui.utils.SP
-import top.yogiczy.mytv.utils.Logger
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        Logger.resetHistory()
 
         val activityClass = when (SP.appDeviceDisplayType) {
             SP.AppDeviceDisplayType.PAD -> PadActivity::class.java
@@ -17,11 +15,9 @@ class MainActivity : ComponentActivity() {
             else -> LeanbackActivity::class.java
         }
 
-        // TODO 切换时变化生硬
-        startActivity(Intent(this, activityClass).apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        })
-
+        // 同 task 内直接启动目标界面，避免 FLAG_ACTIVITY_NEW_TASK 额外创建 task 拖慢冷启动；
+        // 使用与 tv_banner 一致的黑色主题消除中转白屏。目标 Activity 会重置日志历史。
+        startActivity(Intent(this, activityClass))
         finish()
     }
 }

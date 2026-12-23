@@ -21,21 +21,20 @@ abstract class FileCacheRepository(
         private val cacheDir: File
             get() = AppGlobal.cacheDir
 
-        private fun getTotalCacheSize(): Long {
-            return cacheDir.listFiles()?.sumOf { it.length() } ?: 0
-        }
-
         private fun evictIfNeeded() {
-            val total = getTotalCacheSize()
+            val files = cacheDir.listFiles() ?: return
+            var total = files.sumOf { it.length() }
             if (total <= MAX_CACHE_SIZE) return
             // 从最旧的文件开始淘汰，但跳过受保护的关键缓存（如 iptv.txt）。
             // 此前 EPG 大文件写入会触发淘汰并误删 iptv.txt，导致 x-tvg-url 丢失。
-            cacheDir.listFiles()
-                ?.filterNot { it.name in PROTECTED_FILES }
-                ?.sortedBy { it.lastModified() }
-                ?.forEach { file ->
-                    if (getTotalCacheSize() <= MAX_CACHE_SIZE * 0.7) return
-                    file.delete()
+            // 单次枚举目录并增量统计剩余大小，避免每删一个文件就重新遍历整个目录。
+            val target = MAX_CACHE_SIZE * 0.7
+            files.filterNot { it.name in PROTECTED_FILES }
+                .sortedBy { it.lastModified() }
+                .forEach { file ->
+                    if (total <= target) return
+                    val size = file.length()
+                    if (file.delete()) total -= size
                 }
         }
 

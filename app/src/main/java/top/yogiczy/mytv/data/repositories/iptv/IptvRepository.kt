@@ -26,6 +26,11 @@ class IptvRepository : FileCacheRepository("iptv.txt") {
             .readTimeout(15, java.util.concurrent.TimeUnit.SECONDS)
             .writeTimeout(15, java.util.concurrent.TimeUnit.SECONDS)
             .build()
+
+        private val TVG_URL_REGEX = Regex(
+            "x-tvg-url\\s*=\\s*(?:\"([^\"]+)\"|'([^']+)'|([^\\s,}\"']+))",
+            RegexOption.IGNORE_CASE,
+        )
     }
 
     /**
@@ -67,8 +72,7 @@ class IptvRepository : FileCacheRepository("iptv.txt") {
     private fun parseEpgUrl(data: String): String? {
         // 只扫描头部（前 50 行），避免整份源全文匹配到无关内容
         val head = data.lineSequence().take(50).joinToString("\n")
-        return Regex("x-tvg-url\\s*=\\s*(?:\"([^\"]+)\"|'([^']+)'|([^\\s,}\"']+))", RegexOption.IGNORE_CASE)
-            .findAll(head)
+        return TVG_URL_REGEX.findAll(head)
             .mapNotNull { it.groupValues[1].ifBlank { it.groupValues[2] }.ifBlank { it.groupValues[3] } }
             .firstOrNull { it.startsWith("http", ignoreCase = true) }
     }
@@ -123,7 +127,8 @@ class IptvRepository : FileCacheRepository("iptv.txt") {
         sourceUrl: String,
         cacheTime: Long,
         simplify: Boolean = false,
-    ): IptvGroupList {
+    ): IptvGroupList = withContext(Dispatchers.IO) {
+        // 读取缓存、解析 M3U、附加网页线路全部放在 IO 线程，避免阻塞主线程导致启动卡顿
         try {
             val sourceData = getOrRefresh(cacheTime) {
                 fetchSource(sourceUrl)
@@ -137,17 +142,19 @@ class IptvRepository : FileCacheRepository("iptv.txt") {
             val groupList = parser.parse(sourceData)
             log.i("解析直播源完成：${groupList.size}个分组，${groupList.flatMap { it.iptvList }.size}个频道")
 
-            if (simplify) {
-                return applyHybridMode(IptvGroupList(groupList.map { group ->
+            val result = if (simplify) {
+                IptvGroupList(groupList.map { group ->
                     IptvGroup(
                         name = group.name, iptvList = IptvList(group.iptvList.filter { iptv ->
                             simplifyTest(group, iptv)
                         })
                     )
-                }.filter { it.iptvList.isNotEmpty() }))
+                }.filter { it.iptvList.isNotEmpty() })
+            } else {
+                groupList
             }
 
-            return applyHybridMode(groupList)
+            applyHybridMode(result)
         } catch (ex: Exception) {
             log.e("获取直播源失败", ex)
             throw Exception(ex)

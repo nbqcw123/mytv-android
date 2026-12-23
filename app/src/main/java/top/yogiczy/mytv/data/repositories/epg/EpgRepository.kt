@@ -1,7 +1,10 @@
 package top.yogiczy.mytv.data.repositories.epg
 
 import android.util.Xml
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -36,6 +39,8 @@ class EpgRepository : FileCacheRepository("epg.json") {
 
     companion object {
         private const val MAX_PROGRAMMES_PER_CHANNEL = 2000
+        /** 后台写 JSON 缓存，不阻塞节目单解析结果与界面更新 */
+        private val CACHE_WRITE_SCOPE = CoroutineScope(Dispatchers.IO + SupervisorJob())
         private val TIME_FORMAT_LOCK = Any()
         private val timeFormat = SimpleDateFormat("yyyyMMddHHmmss Z", Locale.US).apply {
             timeZone = TimeZone.getTimeZone("UTC")
@@ -58,10 +63,10 @@ class EpgRepository : FileCacheRepository("epg.json") {
     /**
      * 流式解析节目单 XML，返回按 channel id 索引的结果。
      */
-    private suspend fun parseFromXml(
+    private fun parseFromXml(
         input: InputStream,
         filteredChannels: Set<String>,
-    ) = withContext(Dispatchers.IO) {
+    ): EpgList {
         val parser: XmlPullParser = Xml.newPullParser()
         parser.setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, false)
         parser.setInput(input, null)
@@ -124,7 +129,7 @@ class EpgRepository : FileCacheRepository("epg.json") {
         }
 
         log.i("解析节目单完成：${epgList.size} 个频道，${epgList.sumOf { it.programmes.size }} 条节目")
-        EpgList(epgList)
+        return EpgList(epgList)
     }
 
     /**
@@ -134,7 +139,8 @@ class EpgRepository : FileCacheRepository("epg.json") {
         urls: List<String>,
         filteredChannels: List<String> = emptyList(),
         refreshTimeThreshold: Int,
-    ): EpgList = withContext(Dispatchers.Default) {
+    ): EpgList = withContext(Dispatchers.IO) {
+        // 使用 IO 调度器而不是 Default：EPG 解析与界面渲染不争抢 Default 线程池，首屏更流畅
         val candidates = (urls.filter { it.isNotBlank() }.distinct()).ifEmpty { listOf("") }
         val ids = filteredChannels.toHashSet()
         val allowRefresh = Calendar.getInstance().get(Calendar.HOUR_OF_DAY) >= refreshTimeThreshold
@@ -146,8 +152,12 @@ class EpgRepository : FileCacheRepository("epg.json") {
                 file.inputStream().buffered().use { stream ->
                     val epgList = parseFromXml(stream, ids)
                     if (epgList.isNotEmpty()) {
-                        // 保留原有 JSON 缓存格式，供设置页/诊断继续使用
-                        setCacheData(Json.encodeToString(epgList.value))
+                        // 保留原有 JSON 缓存格式供设置页/诊断使用；序列化大 JSON 放到后台，
+                        // 不阻塞节目单呈现与界面更新
+                        val epgListValue = epgList.value
+                        CACHE_WRITE_SCOPE.launch {
+                            runCatching { setCacheData(Json.encodeToString(epgListValue)) }
+                        }
                         SP_EPG_LAST_URL = url
                         return@withContext epgList
                     }
@@ -184,12 +194,16 @@ class EpgRepository : FileCacheRepository("epg.json") {
 
     /** 单个 EPG 地址的下载缓存，直接落盘，不经过 String 中转 */
     private class EpgXmlCache(private val url: String) {
+        companion object {
+            // 复用连接池与线程池，避免每个候选 EPG 地址都新建 OkHttpClient
+            private val CLIENT = OkHttpClient.Builder()
+                .connectTimeout(30, TimeUnit.SECONDS)
+                .readTimeout(30, TimeUnit.SECONDS)
+                .build()
+        }
+
         private val log = Logger.create("EpgXmlCache")
         private val file = File(AppGlobal.cacheDir, "epg_${url.hashCode()}.xml")
-        private val client = OkHttpClient.Builder()
-            .connectTimeout(30, TimeUnit.SECONDS)
-            .readTimeout(30, TimeUnit.SECONDS)
-            .build()
 
         suspend fun getOrDownload(allowRefresh: Boolean): File = withContext(Dispatchers.IO) {
             val expired = allowRefresh && (!file.exists()
@@ -201,7 +215,7 @@ class EpgRepository : FileCacheRepository("epg.json") {
             if (url.isBlank()) throw Exception("未配置节目单地址")
 
             val request = Request.Builder().url(url).build()
-            client.newCall(request).execute().use { response ->
+            CLIENT.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) throw Exception("获取节目单失败: ${response.code}")
 
                 val body = response.body ?: throw Exception("节目单响应为空")

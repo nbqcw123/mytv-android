@@ -1,10 +1,10 @@
 {
-  "tag_name": "v1.6.33",
-  "body": "### 移除回看功能\n- 完整移除节目回看（catchup）相关代码与入口：设置页「节目回看」开关、节目单中已播节目的「可回看」标记与点击回看、返回直播逻辑、CatchupUrlBuilder / CatchupController、直播源 catchup 字段解析及 SP 持久化项。\n- 同步更新 README，去掉回看相关说明。\n\n### 修复 VLC 能播但本软件无法播放（MP2 音频）\n- 实测用户直播源（浙江民生休闲 / 浙江经视等）为 udpxy 裸 MPEG-TS 流，编码统一为 H.264 视频 + MP2（MPEG-1 Layer II）音频。\n- 根因：Android 系统解码器普遍不支持 MP2；项目内置 FFmpeg 软解库原先只编译了 AAC/MP3/AC3/FLAC/Vorbis/Opus，恰好缺 MP2，导致这些频道无声或无法播放，而 VLC 自带完整 FFmpeg 含 MP2 软解可正常播放。\n- 解决方案：将 FFmpeg 解码库替换为含 mp1/mp2/mp3 等完整解码器的版本（4 个 ABI 全部替换，SHA-256 校验通过），MP2 音频现由软解正常播放。\n\n### 优化裸 TS 直播流播放\n- 对无扩展名的 http 直播流（Progressive）显式配置 TsExtractor 为单 PMT 模式，跳过多余探测，加快首帧、提升组播 TS 播放稳定性。",
+  "tag_name": "v1.6.34",
+  "body": "### 启动与运行性能优化\n- **直播源解析移出主线程**：读取缓存、解析 M3U、附加网页线路统一在 IO 线程执行，避免大直播源阻塞主线程导致启动卡顿、界面无响应。\n- **重写 M3U 解析器**：改用 `lineSequence` 流式遍历 + 零正则属性提取，取消逐行编译 3 个正则与 `split(\",\")` 临时列表，数千频道解析耗时与内存峰值大幅下降。\n- **消除冷启动白屏中转**：入口 Activity 改用与 TV 一致的黑色全屏主题，去掉 `FLAG_ACTIVITY_NEW_TASK` 与重复日志重置，启动过程更连贯。\n- **EPG 后台化**：改用 IO 调度器避免与界面渲染争抢 CPU；大 JSON 缓存的序列化与写盘异步执行，不阻塞节目单呈现；复用 OkHttpClient 连接池。\n- **其他细节**：预编译混合线路归一化正则、优化缓存淘汰目录遍历（避免 O(n²) 重复扫描）、窗口属性在 onCreate 一次性设置、避免启动时冗余 SP 写入。",
   "assets": [
     {
-      "name": "mytv-android-1.6.33.apk",
-      "browser_download_url": "https://github.com/nbqcw123/mytv-android/releases/download/v1.6.33/mytv-android-1.6.33.apk"
+      "name": "mytv-android-1.6.34.apk",
+      "browser_download_url": "https://github.com/nbqcw123/mytv-android/releases/download/v1.6.34/mytv-android-1.6.34.apk"
     }
   ]
 }

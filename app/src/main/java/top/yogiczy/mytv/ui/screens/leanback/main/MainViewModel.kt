@@ -59,7 +59,10 @@ class LeanbackMainViewModel : ViewModel() {
             }
             .map {
                 _uiState.value = LeanbackMainUiState.Ready(iptvGroupList = it)
-                SP.iptvSourceUrlHistoryList += SP.iptvSourceUrl
+                // 已在历史中时不再重复写 SP，避免每次启动产生一次磁盘写入
+                if (SP.iptvSourceUrl !in SP.iptvSourceUrlHistoryList) {
+                    SP.iptvSourceUrlHistoryList = SP.iptvSourceUrlHistoryList + SP.iptvSourceUrl
+                }
                 it
             }
             .collect()
@@ -105,7 +108,9 @@ class LeanbackMainViewModel : ViewModel() {
                 .map { epgList ->
                     _uiState.value =
                         (_uiState.value as LeanbackMainUiState.Ready).copy(epgList = epgList)
-                    SP.epgXmlUrlHistoryList += SP.epgXmlUrl
+                    if (SP.epgXmlUrl !in SP.epgXmlUrlHistoryList) {
+                        SP.epgXmlUrlHistoryList = SP.epgXmlUrlHistoryList + SP.epgXmlUrl
+                    }
                 }
                 .collect()
         }

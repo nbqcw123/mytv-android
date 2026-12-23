@@ -359,6 +359,10 @@ object IptvHybrid {
         "grtn生活" to listOf("webview://https://www.gdtv.cn/tvChannelDetail/102"),
     )
 
+    // 启动时会对每个频道调用 normalize，预计算后缀与正则，避免重复编译
+    private val suffixesLower = suffixes.map { it.trim().lowercase() }
+    private val invalidCharsRegex = Regex("[\\s\\-_·.()\\[\\]「」【】:：,，/\\\\]+")
+
     /** 根据频道名获取网页版线路（央视网 / 央视频 / 芒果TV / 广东台等） */
     fun urlsFor(channelName: String): List<String> {
         val normalized = normalize(channelName)
@@ -368,7 +372,7 @@ object IptvHybrid {
 
     private fun normalize(name: String): String {
         var result = name.trim().lowercase()
-        suffixes.forEach { result = result.removeSuffix(it.trim().lowercase()) }
-        return result.replace(Regex("[\\s\\-_·.()\\[\\]「」【】:：,，/\\\\]+"), "")
+        suffixesLower.forEach { result = result.removeSuffix(it) }
+        return result.replace(invalidCharsRegex, "")
     }
 }

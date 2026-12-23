@@ -46,20 +46,23 @@ class PadActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Logger.resetHistory()
-        // 保留 Pad 显示模式标识，供关于页 / 显示模式切换显示
-        SP.appDeviceDisplayType = SP.AppDeviceDisplayType.PAD
+        // 保留 Pad 显示模式标识，供关于页 / 显示模式切换显示；已是 Pad 时不再重复写 SP
+        if (SP.appDeviceDisplayType != SP.AppDeviceDisplayType.PAD) {
+            SP.appDeviceDisplayType = SP.AppDeviceDisplayType.PAD
+        }
         enableEdgeToEdge()
+
+        // 窗口属性在 onCreate 中一次性设置，避免放进 setContent 后每次重组重复执行
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        WindowCompat.getInsetsController(window, window.decorView).let { insetsController ->
+            insetsController.hide(WindowInsetsCompat.Type.statusBars())
+            insetsController.hide(WindowInsetsCompat.Type.navigationBars())
+            insetsController.systemBarsBehavior =
+                WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        }
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+
         setContent {
-            WindowCompat.setDecorFitsSystemWindows(window, false)
-            WindowCompat.getInsetsController(window, window.decorView).let { insetsController ->
-                insetsController.hide(WindowInsetsCompat.Type.statusBars())
-                insetsController.hide(WindowInsetsCompat.Type.navigationBars())
-                insetsController.systemBarsBehavior =
-                    WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            }
-
-            window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-
             LeanbackTheme {
                 Box(
                     modifier = Modifier
