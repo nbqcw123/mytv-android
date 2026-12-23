@@ -25,6 +25,7 @@ import androidx.media3.exoplayer.dash.DashMediaSource
 import androidx.media3.exoplayer.hls.HlsMediaSource
 import androidx.media3.exoplayer.rtsp.RtspMediaSource
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
+import androidx.media3.exoplayer.upstream.DefaultBandwidthMeter
 import androidx.media3.exoplayer.util.EventLogger
 import androidx.media3.extractor.DefaultExtractorsFactory
 import androidx.media3.extractor.ts.TsExtractor
@@ -51,7 +52,10 @@ class LeanbackMedia3VideoPlayer(
         )
     }
 
+    private val bandwidthMeter = DefaultBandwidthMeter.Builder(context).build()
+
     private val videoPlayer = ExoPlayer.Builder(context, renderersFactory)
+        .setBandwidthMeter(bandwidthMeter)
         .apply {
             // 关闭 offload 可避免 AC3/E-AC3 在部分 HDMI 设备上无法进入直通路径
             if (SP.videoPlayerAudioPassthrough) {
@@ -293,6 +297,15 @@ class LeanbackMedia3VideoPlayer(
     }
 
     private val metadataListener = @UnstableApi object : AnalyticsListener {
+        override fun onBandwidthEstimate(
+            eventTime: AnalyticsListener.EventTime,
+            totalLoadTimeMs: Int,
+            totalBytesTransferred: Long,
+            bitrateEstimate: Long,
+        ) {
+            NetSpeedMonitor.onMeterBytesTransferred(totalBytesTransferred)
+        }
+
         override fun onVideoInputFormatChanged(
             eventTime: AnalyticsListener.EventTime,
             format: Format,

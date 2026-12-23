@@ -1,6 +1,5 @@
 package top.yogiczy.mytv.ui.screens.leanback.panel.components
 
-import android.net.TrafficStats
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,16 +9,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.delay
 import top.yogiczy.mytv.ui.screens.leanback.video.player.LeanbackVideoPlayer
+import top.yogiczy.mytv.ui.screens.leanback.video.player.NetSpeedMonitor
 import top.yogiczy.mytv.ui.theme.LeanbackTheme
 import java.text.DecimalFormat
 
@@ -64,34 +59,24 @@ private fun PanelPlayerInfoNetSpeed(
     netSpeed: Long = rememberNetSpeed(),
 ) {
     Text(
-        text = if (netSpeed < 1024 * 999) "网速：${netSpeed / 1024}KB/s"
-        else "网速：${DecimalFormat("#.#").format(netSpeed / 1024 / 1024f)}MB/s",
+        text = formatNetSpeed(netSpeed),
         modifier = modifier,
     )
 }
 
 @Composable
-private fun rememberNetSpeed(): Long {
-    var netSpeed by remember { mutableLongStateOf(0) }
+private fun rememberNetSpeed(): Long = NetSpeedMonitor.bytesPerSecond.collectAsState().value
 
-    LaunchedEffect(Unit) {
-        var lastTotalRxBytes = TrafficStats.getTotalRxBytes()
-        var lastTimeStamp = System.currentTimeMillis()
-
-        while (true) {
-            delay(1000)
-            val nowTotalRxBytes = TrafficStats.getTotalRxBytes()
-            val nowTimeStamp = System.currentTimeMillis()
-            val speed = (nowTotalRxBytes - lastTotalRxBytes) / (nowTimeStamp - lastTimeStamp) * 1000
-            lastTimeStamp = nowTimeStamp
-            lastTotalRxBytes = nowTotalRxBytes
-
-            netSpeed = speed
-        }
+private fun formatNetSpeed(bytesPerSecond: Long): String {
+    val speed = bytesPerSecond.coerceAtLeast(0L)
+    return when {
+        speed < 1024L -> "网速：${speed}B/s"
+        speed < 1024L * 1024L -> "网速：${SPEED_FORMAT.format(speed / 1024.0)}KB/s"
+        else -> "网速：${SPEED_FORMAT.format(speed / (1024.0 * 1024.0))}MB/s"
     }
-
-    return netSpeed
 }
+
+private val SPEED_FORMAT = DecimalFormat("#.#")
 
 @Preview
 @Composable
