@@ -21,14 +21,17 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import top.yogiczy.mytv.AppGlobal
+import kotlinx.coroutines.withContext
 import top.yogiczy.mytv.data.entities.EpgList
 import top.yogiczy.mytv.data.entities.EpgList.Companion.currentProgrammes
 import top.yogiczy.mytv.data.entities.IptvGroupList
 import top.yogiczy.mytv.data.entities.IptvGroupList.Companion.iptvIdx
 import top.yogiczy.mytv.data.entities.IptvGroupList.Companion.iptvList
+import top.yogiczy.mytv.data.repositories.epg.EpgRepository
+import top.yogiczy.mytv.data.repositories.iptv.IptvRepository
 import top.yogiczy.mytv.ui.screens.leanback.classicpanel.LeanbackClassicPanelScreen
 import top.yogiczy.mytv.ui.screens.leanback.components.LeanbackVisible
 import top.yogiczy.mytv.ui.screens.leanback.monitor.LeanbackMonitorScreen
@@ -53,6 +56,7 @@ import top.yogiczy.mytv.ui.utils.handleLeanbackKeyEvents
 fun LeanbackMainContent(
     modifier: Modifier = Modifier,
     onBackPressed: () -> Unit = {},
+    onReload: () -> Unit = {},
     iptvGroupList: IptvGroupList = IptvGroupList(),
     epgList: EpgList = EpgList(),
     settingsViewModel: LeanbackSettingsViewModel = viewModel(),
@@ -316,10 +320,16 @@ fun LeanbackMainContent(
                 },
                 onClearCache = {
                     settingsViewModel.iptvPlayableHostList = emptySet()
+                    // 只清理可重新拉取的缓存（直播源缓存、节目单 XML 与解析结果），
+                    // 保留上传的本地直播源 / 安装包，避免误删后启用 local: 源失效。
                     coroutineScope.launch {
-                        AppGlobal.cacheDir.deleteRecursively()
+                        withContext(Dispatchers.IO) {
+                            IptvRepository().clearCache()
+                            EpgRepository().clearCache()
+                        }
+                        LeanbackToastState.I.showToast("缓存已清除，正在重新加载")
+                        onReload()
                     }
-                    LeanbackToastState.I.showToast("缓存已清除，请重启应用")
                 },
                 onMoreSettings = { mainContentState.isSettingsVisible = true },
                 onClose = { mainContentState.isQuickPanelVisible = false },

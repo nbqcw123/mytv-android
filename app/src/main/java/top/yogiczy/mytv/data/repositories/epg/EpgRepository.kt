@@ -192,6 +192,19 @@ class EpgRepository : FileCacheRepository("epg.json") {
 
     fun lastUsedUrl(): String = SP_EPG_LAST_URL
 
+    /**
+     * 清除节目单缓存：同时删除解析结果的 epg.json 与下载落盘的 epg_*.xml。
+     * 此前只删 epg.json，真正的 XML 下载缓存仍在，清缓存后并不会重新下载。
+     */
+    override fun clearCache() {
+        super.clearCache()
+        runCatching {
+            AppGlobal.cacheDir.listFiles()
+                ?.filter { it.name.startsWith("epg_") && it.name.contains(".xml") }
+                ?.forEach { it.delete() }
+        }
+    }
+
     /** 单个 EPG 地址的下载缓存，直接落盘，不经过 String 中转 */
     private class EpgXmlCache(private val url: String) {
         companion object {
@@ -206,9 +219,12 @@ class EpgRepository : FileCacheRepository("epg.json") {
         private val file = File(AppGlobal.cacheDir, "epg_${url.hashCode()}.xml")
 
         suspend fun getOrDownload(allowRefresh: Boolean): File = withContext(Dispatchers.IO) {
-            val expired = allowRefresh && (!file.exists()
-                || System.currentTimeMillis() - file.lastModified() > 6 * 60 * 60 * 1000L)
-            if (!file.exists() && !allowRefresh) throw Exception("节目单尚未缓存")
+            // 没有缓存文件时必须下载，不受刷新时间阈值限制：
+            // 否则凌晨清缓存后（阈值未到）会被判定为「尚未缓存」直接失败，要等到阈值时间后才拉取。
+            // allowRefresh 只决定已有缓存是否过期重下。
+            val exists = file.exists()
+            val expired = !exists || (allowRefresh &&
+                System.currentTimeMillis() - file.lastModified() > 6 * 60 * 60 * 1000L)
             if (!expired) return@withContext file
 
             log.d("下载节目单: ${url.ifBlank { "(空地址，跳过远程)" }}")

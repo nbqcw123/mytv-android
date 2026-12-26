@@ -1,10 +1,10 @@
 {
-  "tag_name": "v1.6.35",
-  "body": "### 修复菜单网速显示不准确\n- **统计口径改为当前播放流真实传输字节**：通过 Media3 带宽计统计当前频道直播/点播流的实际接收字节数，不再把 EPG 下载、直播源刷新、WebUI 等后台流量算进「网速」；若当前线路不经 Media3（如网页直播），自动回退到整机接收流量。\n- **应用级常驻采样**：启动后持续采样，打开菜单即可显示当前网速，不再每次进菜单先显示 `0KB/s`。\n- **修正计算与显示**：改用 `SystemClock.elapsedRealtime()` 单调时钟与浮点速率计算，避免 NTP 校时导致除零或负数；处理 `TrafficStats.UNSUPPORTED` 设备兼容；单位阈值修正为 `1024×1024`，低速率显示 `B/s`，不再出现 `0KB/s` 误导显示。",
+  "tag_name": "v1.6.36",
+  "body": "### 修复清除缓存后节目单不刷新\n- **无缓存时直接下载节目单**：`EpgXmlCache` 改为只要本地没有 `epg_*.xml` 就无视刷新时间阈值立即下载，修复凌晨清缓存后重进软件不拉取节目单、要等到阈值时间后才恢复的问题；阈值只用于限制已有缓存是否过期重下。\n- **快捷面板清缓存更精准**：改为只删除直播源缓存（`iptv.txt`）与节目单缓存（`epg_*.xml` / `epg.json`），保留上传的本地直播源 `uploaded_source.m3u` 与安装包，不再误删导致本地源失效。\n- **清完缓存立即重新加载**：快捷面板清除缓存后直接重置主界面并重新拉取直播源与节目单，无需重启应用即可恢复。\n- **节目单缓存清理完整**：设置页与 WebUI 的节目单清缓存连同 `epg_*.xml` 一并删除，确保之后真正重新下载。\n- **WebUI 提示精简**：标题页提示改为单行「推送后需重启APP生效。」",
   "assets": [
     {
-      "name": "mytv-android-1.6.35.apk",
-      "browser_download_url": "https://github.com/nbqcw123/mytv-android/releases/download/v1.6.35/mytv-android-1.6.35.apk"
+      "name": "mytv-android-1.6.36.apk",
+      "browser_download_url": "https://github.com/nbqcw123/mytv-android/releases/download/v1.6.36/mytv-android-1.6.36.apk"
     }
   ]
 }

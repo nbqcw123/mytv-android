@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.retry
 import kotlinx.coroutines.flow.retryWhen
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import top.yogiczy.mytv.data.entities.EpgList
 import top.yogiczy.mytv.data.entities.IptvGroupList
@@ -28,8 +29,20 @@ class LeanbackMainViewModel : ViewModel() {
     private val _uiState = MutableStateFlow<LeanbackMainUiState>(LeanbackMainUiState.Loading())
     val uiState: StateFlow<LeanbackMainUiState> = _uiState.asStateFlow()
 
+    private var loadJob: Job? = null
+
     init {
-        viewModelScope.launch {
+        reload()
+    }
+
+    /**
+     * 重新加载直播源与节目单。
+     * 清除缓存后调用可立即重新拉取，而不需要重启应用。
+     */
+    fun reload() {
+        loadJob?.cancel()
+        _uiState.value = LeanbackMainUiState.Loading()
+        loadJob = viewModelScope.launch {
             refreshIptv()
             refreshEpg()
         }

@@ -56,6 +56,7 @@ fun LeanbackMainScreen(
             iptvGroupList = s.iptvGroupList,
             epgList = s.epgList,
             onBackPressed = onBackPressed,
+            onReload = { mainViewModel.reload() },
         )
 
         is LeanbackMainUiState.Loading -> LeanbackMainSettingsHandle(onBackPressed = onBackPressed) {
