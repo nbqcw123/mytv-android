@@ -22,8 +22,8 @@ android {
         applicationId = "top.yogiczy.mytv"
         minSdk = 21
         targetSdk = 34
-        versionCode = 49
-        versionName = "1.6.36"
+        versionCode = 55
+        versionName = "1.6.37"
         manifestPlaceholders["appLabel"] = "IPTV直播"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

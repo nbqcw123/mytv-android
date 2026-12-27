@@ -9,6 +9,7 @@ import androidx.media3.common.C
 import androidx.media3.common.Format
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
+import androidx.media3.common.Tracks
 import androidx.media3.common.VideoSize
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.common.util.Util
@@ -21,6 +22,7 @@ import androidx.media3.exoplayer.DefaultRenderersFactory.EXTENSION_RENDERER_MODE
 import androidx.media3.exoplayer.DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.analytics.AnalyticsListener
+import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.dash.DashMediaSource
 import androidx.media3.exoplayer.hls.HlsMediaSource
 import androidx.media3.exoplayer.rtsp.RtspMediaSource
@@ -102,6 +104,8 @@ class LeanbackMedia3VideoPlayer(
     private var lastPositionMs = -1L
     private var lastVideoSize = VideoSize.UNKNOWN
     private var lastWasUhd = false
+    private var audioUnderrunCount = 0
+    private var lastUnderrunDiagAt = 0L
 
     private val frameRateMatcher = AutoFrameRateMatcher(context)
 
@@ -138,6 +142,10 @@ class LeanbackMedia3VideoPlayer(
         if (mediaSource != null) {
             contentTypeAttempts[type] = true
             lastContentType = type
+            audioUnderrunCount = 0
+            lastUnderrunDiagAt = 0L
+            PlayerDiagnostics.resetForNewSource()
+            PlayerDiagnostics.event("Prepare type=$type url=$uri")
             PlayerDiagnostics.update {
                 copy(
                     url = uri.toString(),
@@ -236,7 +244,21 @@ class LeanbackMedia3VideoPlayer(
             }
         }
 
+        override fun onTracksChanged(tracks: Tracks) {
+            val summary = tracks.groups.filter { it.type == C.TRACK_TYPE_AUDIO }.joinToString(" | ") { g ->
+                (0 until g.length).joinToString(",") { i ->
+                    val f = g.getTrackFormat(i)
+                    "${f.sampleMimeType ?: "?"}/${f.channelCount}ch/${f.sampleRate}Hz" +
+                        (if (g.isTrackSupported(i)) "" else "/UNSUPPORTED") +
+                        (if (g.isTrackSelected(i)) "/SELECTED" else "")
+                }
+            }.ifEmpty { "none" }
+            PlayerDiagnostics.update { copy(audioTracks = summary) }
+            PlayerDiagnostics.event("TracksChanged groups=${tracks.groups.size} audio=[$summary]")
+        }
+
         override fun onPlayerError(ex: Media3PlaybackException) {
+            PlayerDiagnostics.event("PlayerError ${ex.errorCodeName}: ${ex.message}")
             // RTSP 在 UDP 无包时可强制切 RTP-over-TCP 重试一次
             if (lastContentType == C.CONTENT_TYPE_RTSP
                 && !SP.videoPlayerRtspForceTcp
@@ -283,8 +305,11 @@ class LeanbackMedia3VideoPlayer(
                 updatePositionJob?.cancel()
                 updatePositionJob = coroutineScope.launch {
                     triggerCurrentPosition(-1)
+                    var tick = 0
                     while (true) {
                         triggerCurrentPosition(videoPlayer.currentPosition)
+                        if (tick % 2 == 0) updateStatusLine()
+                        tick++
                         delay(1000)
                     }
                 }
@@ -342,6 +367,48 @@ class LeanbackMedia3VideoPlayer(
             triggerMetadata(metadata)
         }
 
+
+        override fun onAudioEnabled(eventTime: AnalyticsListener.EventTime, decoderCounters: androidx.media3.exoplayer.DecoderCounters) {
+            PlayerDiagnostics.event("AudioEnabled")
+        }
+
+        override fun onAudioDisabled(eventTime: AnalyticsListener.EventTime, decoderCounters: androidx.media3.exoplayer.DecoderCounters) {
+            PlayerDiagnostics.event("AudioDisabled skipped=${decoderCounters.skippedOutputBufferCount} dropped=${decoderCounters.droppedBufferCount}")
+        }
+
+        override fun onAudioCodecError(eventTime: AnalyticsListener.EventTime, audioCodecError: Exception) {
+            PlayerDiagnostics.event("AudioCodecError ${audioCodecError.javaClass.simpleName}: ${audioCodecError.message}")
+        }
+
+        override fun onAudioSinkError(eventTime: AnalyticsListener.EventTime, audioSinkError: Exception) {
+            PlayerDiagnostics.event("AudioSinkError ${audioSinkError.javaClass.simpleName}: ${audioSinkError.message}")
+        }
+
+        override fun onAudioTrackInitialized(eventTime: AnalyticsListener.EventTime, audioTrackConfig: AudioSink.AudioTrackConfig) {
+            PlayerDiagnostics.event(
+                "AudioTrackInit enc=${audioTrackConfig.encoding} sr=${audioTrackConfig.sampleRate} " +
+                    "chCfg=${audioTrackConfig.channelConfig} offload=${audioTrackConfig.offload} " +
+                    "tunnel=${audioTrackConfig.tunneling} buf=${audioTrackConfig.bufferSize}"
+            )
+        }
+
+        override fun onAudioTrackReleased(eventTime: AnalyticsListener.EventTime, audioTrackConfig: AudioSink.AudioTrackConfig) {
+            PlayerDiagnostics.event(
+                "AudioTrackReleased enc=${audioTrackConfig.encoding} sr=${audioTrackConfig.sampleRate} " +
+                    "chCfg=${audioTrackConfig.channelConfig} offload=${audioTrackConfig.offload} tunnel=${audioTrackConfig.tunneling}"
+            )
+        }
+
+        override fun onAudioUnderrun(eventTime: AnalyticsListener.EventTime, bufferSize: Int, bufferSizeMs: Long, elapsedSinceLastFeedMs: Long) {
+            audioUnderrunCount++
+            val now = System.currentTimeMillis()
+            // 欠载可能每秒多次，首次及之后每 5 秒记录一条，避免冲掉关键事件
+            if (audioUnderrunCount == 1 || now - lastUnderrunDiagAt >= 5000L) {
+                lastUnderrunDiagAt = now
+                PlayerDiagnostics.event("AudioUnderrun count=$audioUnderrunCount bufferSize=$bufferSize bufferSizeMs=$bufferSizeMs elapsedSinceLastFeedMs=$elapsedSinceLastFeedMs")
+            }
+        }
+
         override fun onAudioInputFormatChanged(
             eventTime: AnalyticsListener.EventTime,
             format: Format,
@@ -353,6 +420,10 @@ class LeanbackMedia3VideoPlayer(
                 audioSampleRate = format.sampleRate,
             )
             PlayerDiagnostics.update { copy(audioMimeType = metadata.audioMimeType) }
+            PlayerDiagnostics.event(
+                "AudioInputFormat mime=${format.sampleMimeType} ch=${format.channelCount} sr=${format.sampleRate} " +
+                    "br=${format.bitrate} codecs=${format.codecs} id=${format.id} lang=${format.language}"
+            )
             triggerMetadata(metadata)
         }
 
@@ -364,8 +435,25 @@ class LeanbackMedia3VideoPlayer(
         ) {
             metadata = metadata.copy(audioDecoder = decoderName)
             PlayerDiagnostics.update { copy(audioDecoder = decoderName) }
+            PlayerDiagnostics.event("AudioDecoderInit name=$decoderName initMs=$initializationDurationMs")
             triggerMetadata(metadata)
         }
+
+        override fun onAudioDecoderReleased(eventTime: AnalyticsListener.EventTime, decoderName: String) {
+            PlayerDiagnostics.event("AudioDecoderReleased name=$decoderName")
+        }
+    }
+
+    private fun updateStatusLine() {
+        val selected = videoPlayer.currentTracks.groups
+            .filter { it.type == C.TRACK_TYPE_AUDIO && it.isTrackSelected(0) }
+            .map { it.getTrackFormat(0) }
+            .joinToString("+") { "${it.sampleMimeType}@${it.sampleRate}/${it.channelCount}ch" }
+            .ifEmpty { "none" }
+        val status = "pos=${videoPlayer.currentPosition} state=${videoPlayer.playbackState} " +
+            "playing=${videoPlayer.isPlaying} playWhenReady=${videoPlayer.playWhenReady} " +
+            "buf=${videoPlayer.totalBufferedDuration} underrunCount=$audioUnderrunCount selAudio=$selected"
+        PlayerDiagnostics.update { copy(status = status) }
     }
 
     private val eventLogger = EventLogger()
@@ -396,9 +484,9 @@ class LeanbackMedia3VideoPlayer(
         prepare(Uri.parse(url))
     }
 
-    override fun play() = videoPlayer.play()
+    override fun play() = videoPlayer.play().also { PlayerDiagnostics.event("play()") }
 
-    override fun pause() = videoPlayer.pause()
+    override fun pause() = videoPlayer.pause().also { PlayerDiagnostics.event("pause()") }
 
     override fun setVideoSurfaceView(surfaceView: SurfaceView) {
         videoPlayer.setVideoSurfaceView(surfaceView)

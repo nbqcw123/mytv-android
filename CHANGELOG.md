@@ -1,5 +1,12 @@
 # 更新日志
 
+## [1.6.37] - 2026-12-27
+
+### 修复部分频道（MP2 / AC3 音轨）无声音
+- **替换版本不匹配的 FFmpeg 软解库**：`lib-decoder-ffmpeg-release.aar` 内的 `libffmpegJNI.so` 在 `JNI_OnLoad` 中查找 `FfmpegAudioDecoder.growOutputBuffer`，而包内 Java 类来自更新版本的 Media3、缺少该方法，导致 JNI 加载直接失败（`UnsatisfiedLinkError: JNI_OnLoad failed`），FFmpeg 音频渲染器不可用。现用 Media3 1.3.1 源码重新编译 FFmpeg 扩展 Java 类并重新打包 AAR，MP2 / AC3 音轨恢复正常（如安徽卫视的第二条 IPTV 线路）。
+- **补全混淆保留规则**：保留 `androidx.media3.decoder.**` 类名与方法名，防止 R8 改名导致 `DefaultRenderersFactory` 反射加载 `FfmpegAudioRenderer` 失败，以及 JNI 按名称查找 `FfmpegAudioDecoder` 方法失败。
+- **增强播放诊断**：`/api/diag` 增加当前轨道支持/选中状态、播放状态摘要以及带时间戳的音频事件（轨道变化、解码器初始化、格式切换、欠载、报错等），便于排查无声问题。
+
 ## [1.6.36] - 2026-12-27
 
 ### 修复清除缓存后节目单不刷新
